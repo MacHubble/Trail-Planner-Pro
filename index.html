@@ -43,7 +43,6 @@
       flex-direction: column;
     }
 
-    /* Top Header */
     header {
       height: 56px;
       background: var(--bg-dark);
@@ -94,7 +93,6 @@
       gap: 8px;
     }
 
-    /* Main Workspace */
     .workspace {
       display: flex;
       flex: 1;
@@ -103,7 +101,6 @@
       overflow: hidden;
     }
 
-    /* Sidebar */
     .sidebar {
       width: 390px;
       max-width: 100%;
@@ -156,7 +153,6 @@
       display: flex;
     }
 
-    /* Cards & Controls */
     .card {
       background: var(--bg-muted);
       border: 1px solid var(--border);
@@ -245,7 +241,6 @@
     .btn-sm { padding: 6px 9px; font-size: 0.76rem; }
     .btn-block { width: 100%; }
 
-    /* Mode Switcher */
     .mode-pills {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -274,7 +269,6 @@
       box-shadow: 0 1px 3px rgba(0,0,0,0.1);
     }
 
-    /* Metrics Grid */
     .metrics-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -306,7 +300,6 @@
     .metric-value.accent { color: var(--primary); }
     .metric-value.teal { color: var(--secondary); }
 
-    /* Waypoints list */
     .waypoint-list {
       display: flex;
       flex-direction: column;
@@ -344,7 +337,6 @@
     .wp-badge.start { background: #16a34a; }
     .wp-badge.end { background: #dc2626; }
 
-    /* Preset cards */
     .preset-item {
       background: #fff;
       border: 1px solid var(--border);
@@ -371,7 +363,6 @@
       color: var(--text-muted);
     }
 
-    /* Map & Elevation Container */
     .map-area {
       flex: 1;
       display: flex;
@@ -379,15 +370,16 @@
       position: relative;
       height: 100%;
       overflow: hidden;
+      background: #e2e8f0;
     }
 
     #map {
       flex: 1;
       width: 100%;
+      min-height: 250px;
       z-index: 1;
     }
 
-    /* Floating Map Controls */
     .map-floating-bar {
       position: absolute;
       top: 12px;
@@ -396,7 +388,7 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      background: rgba(255, 255, 255, 0.95);
+      background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(6px);
       padding: 8px;
       border-radius: 10px;
@@ -414,7 +406,6 @@
       user-select: none;
     }
 
-    /* Status Toast */
     .status-pill {
       position: absolute;
       top: 12px;
@@ -436,9 +427,8 @@
 
     .status-pill.show { opacity: 1; }
 
-    /* Elevation Profile Drawer */
     .elevation-panel {
-      height: 175px;
+      height: 170px;
       background: #fff;
       border-top: 1px solid var(--border);
       padding: 8px 14px;
@@ -472,7 +462,6 @@
       cursor: crosshair;
     }
 
-    /* Custom Marker */
     .custom-pin {
       width: 24px;
       height: 24px;
@@ -490,7 +479,6 @@
     .custom-pin.start { background: #16a34a; }
     .custom-pin.end { background: #dc2626; }
 
-    /* Mobile Toggle */
     .mobile-toggle { display: none; }
 
     @media (max-width: 820px) {
@@ -503,7 +491,7 @@
         left: 0;
         right: 0;
         width: 100%;
-        height: 52dvh;
+        height: 50dvh;
         border-right: none;
         border-top: 2px solid var(--primary);
         border-radius: 16px 16px 0 0;
@@ -527,7 +515,8 @@
         flex-shrink: 0;
       }
       .elevation-panel {
-        height: 130px;
+        height: 120px;
+        margin-bottom: 44px;
       }
       .map-floating-bar {
         top: 10px;
@@ -548,14 +537,14 @@
     </div>
     <div class="header-actions">
       <button class="btn btn-dark btn-sm" id="btnLocate" title="Centra sulla mia posizione GPS">📍 GPS</button>
-      <button class="btn btn-primary btn-sm" id="btnExportGpx">⬇️ Scarica GPX</button>
+      <button class="btn btn-primary btn-sm" id="btnExportGpx">⬇️ GPX</button>
     </div>
   </header>
 
   <div class="workspace">
     <!-- SIDEBAR -->
-    <aside class="sidebar" id="sidebar">
-      <div class="mobile-toggle" id="mobileToggle">▲ Pannello Percorso & Statistiche (Tocca per aprire/chiudere)</div>
+    <aside class="sidebar collapsed" id="sidebar">
+      <div class="mobile-toggle" id="mobileToggle">▲ Apri Pannello Percorso & Statistiche</div>
 
       <div class="tabs">
         <button class="tab-btn active" data-tab="tab-plan">1. Traccia & Dati</button>
@@ -565,7 +554,6 @@
 
       <!-- TAB 1: TRACCIA & DATI -->
       <div class="tab-content active" id="tab-plan">
-        <!-- Ricerca località -->
         <div class="card">
           <div class="card-title">Cerca Località, Rifugio o Cima</div>
           <div class="input-group" style="margin-bottom:0;">
@@ -574,7 +562,6 @@
           </div>
         </div>
 
-        <!-- Modalità tracciamento -->
         <div class="card">
           <div class="card-title">
             <span>Modalità Disegno</span>
@@ -592,7 +579,6 @@
           </div>
         </div>
 
-        <!-- Statistiche Allenamento -->
         <div class="card">
           <div class="card-title">
             <span>Metriche Allenamento</span>
@@ -630,11 +616,10 @@
           </div>
         </div>
 
-        <!-- Lista Tappe -->
         <div class="card">
           <div class="card-title">
             <span>Punti del Percorso (<span id="wpCount">0</span>)</span>
-            <span style="font-weight:400; text-transform:none;">Trascinabili su mappa</span>
+            <span style="font-weight:400; text-transform:none;">Trascinabili</span>
           </div>
           <div class="waypoint-list" id="waypointList">
             <div style="font-size:0.78rem; color:var(--text-muted); text-align:center; padding:10px;">
@@ -678,14 +663,13 @@
     <main class="map-area">
       <div class="status-pill" id="statusPill">Pronto</div>
 
-      <!-- Controllo Layer Cartografici -->
       <div class="map-floating-bar">
         <strong style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase;">Cartografia</strong>
         <label class="layer-option">
-          <input type="radio" name="baseLayer" value="topo" checked /> OpenTopoMap (Curve)
+          <input type="radio" name="baseLayer" value="osm" checked /> OpenStreetMap (Rapida)
         </label>
         <label class="layer-option">
-          <input type="radio" name="baseLayer" value="osm" /> OpenStreetMap
+          <input type="radio" name="baseLayer" value="topo" /> OpenTopoMap (Curve)
         </label>
         <label class="layer-option">
           <input type="radio" name="baseLayer" value="sat" /> Satellitare Esri
@@ -698,11 +682,10 @@
 
       <div id="map"></div>
 
-      <!-- Profilo Altimetrico -->
       <section class="elevation-panel">
         <div class="elevation-header">
           <span>📈 PROFILO ALTIMETRICO</span>
-          <span id="hoverElevInfo" style="color:var(--primary); font-weight:600;">Passa sul grafico per ispezionare</span>
+          <span id="hoverElevInfo" style="color:var(--primary); font-weight:600;">Tocca la mappa per tracciare</span>
         </div>
         <div class="canvas-wrapper">
           <canvas id="elevationCanvas"></canvas>
@@ -715,31 +698,30 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
   <script>
-    // --- STATO APPLICAZIONE ---
     const state = {
-      waypoints: [],        // [{lat, lng, name}]
-      routeCoords: [],      // [[lat, lng], ...]
-      elevations: [],       // [elev_m, ...]
-      cumDistances: [],     // [km, ...]
-      routingMode: 'trail', // 'trail' | 'free'
+      waypoints: [],
+      routeCoords: [],
+      elevations: [],
+      cumDistances: [],
+      routingMode: 'trail',
       stats: { dist: 0, gain: 0, loss: 0, min: null, max: null }
     };
 
-    // --- INIZIALIZZAZIONE MAPPA ---
-    const map = L.map('map', { zoomControl: true }).setView([46.6187, 12.2955], 13); // Tre Cime di Lavaredo default
+    // Inizializzazione Mappa (Tre Cime di Lavaredo)
+    const map = L.map('map', { zoomControl: true }).setView([46.6187, 12.2955], 13);
 
     const baseLayers = {
-      topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
-        maxZoom: 17,
-        attribution: '© OpenStreetMap, SRTM | © OpenTopoMap (CC-BY-SA)'
-      }),
       osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '© OpenStreetMap contributors'
       }),
+      topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+        maxZoom: 17,
+        attribution: '© OpenStreetMap, SRTM | © OpenTopoMap'
+      }),
       sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
         maxZoom: 18,
-        attribution: '© Esri, Maxar, Earthstar Geographics'
+        attribution: '© Esri, Maxar'
       })
     };
 
@@ -749,10 +731,18 @@
       attribution: '© Waymarked Trails'
     });
 
-    baseLayers.topo.addTo(map);
+    // Base veloce e affidabile + sentieri CAI attivi
+    baseLayers.osm.addTo(map);
     hikingOverlay.addTo(map);
 
-    let activeBase = baseLayers.topo;
+    // Forza il ricalcolo dimensioni mappa al caricamento su mobile
+    setTimeout(() => map.invalidateSize(), 250);
+    window.addEventListener('resize', () => {
+      map.invalidateSize();
+      drawElevationChart();
+    });
+
+    let activeBase = baseLayers.osm;
     const markersLayer = L.layerGroup().addTo(map);
     const routePolyline = L.polyline([], {
       color: '#ea580c',
@@ -769,7 +759,6 @@
       fillOpacity: 1
     });
 
-    // --- UI HELPERS ---
     const statusPill = document.getElementById('statusPill');
     let statusTimer;
     function showStatus(msg, duration = 2600) {
@@ -781,7 +770,6 @@
       }
     }
 
-    // Cambio layer mappa
     document.querySelectorAll('input[name="baseLayer"]').forEach(radio => {
       radio.addEventListener('change', (e) => {
         map.removeLayer(activeBase);
@@ -795,7 +783,6 @@
       else map.removeLayer(hikingOverlay);
     });
 
-    // Tabs sidebar
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -805,12 +792,15 @@
       });
     });
 
-    // Mobile drawer toggle
-    document.getElementById('mobileToggle').addEventListener('click', () => {
-      document.getElementById('sidebar').classList.toggle('collapsed');
+    const sidebar = document.getElementById('sidebar');
+    const mobileToggle = document.getElementById('mobileToggle');
+    mobileToggle.addEventListener('click', () => {
+      sidebar.classList.toggle('collapsed');
+      mobileToggle.textContent = sidebar.classList.contains('collapsed')
+        ? '▲ Apri Pannello Percorso & Statistiche'
+        : '▼ Chiudi Pannello (Mostra Mappa)';
     });
 
-    // Mode switcher
     document.querySelectorAll('.mode-pill').forEach(pill => {
       pill.addEventListener('click', () => {
         document.querySelectorAll('.mode-pill').forEach(p => p.classList.remove('active'));
@@ -820,7 +810,6 @@
       });
     });
 
-    // --- CALCOLI GEOMETRICI ---
     function haversineKm(lat1, lon1, lat2, lon2) {
       const R = 6371;
       const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -843,7 +832,6 @@
       return pts;
     }
 
-    // --- ROUTING SUI SENTIERI (OSRM FOOT) ---
     async function fetchSegmentRoute(wpA, wpB) {
       if (state.routingMode === 'free') {
         return densifySegment([wpA.lat, wpA.lng], [wpB.lat, wpB.lng]);
@@ -856,16 +844,12 @@
         if (data.routes && data.routes.length > 0) {
           return data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
         }
-      } catch (e) {
-        // Fallback in linea retta
-      }
+      } catch (e) {}
       return densifySegment([wpA.lat, wpA.lng], [wpB.lat, wpB.lng]);
     }
 
-    // --- QUOTE ALTIMETRICHE (OPEN-METEO ELEVATION API) ---
     async function fetchElevations(coords) {
       if (coords.length === 0) return [];
-      // Campionamento max 100 punti per richiesta API veloce e precisa
       const maxSamples = 95;
       let sampled = coords;
       let step = 1;
@@ -884,7 +868,6 @@
         const data = await res.json();
         if (data && Array.isArray(data.elevation)) {
           if (sampled.length === coords.length) return data.elevation;
-          // Interpolazione lineare sui punti intermedi
           const fullElev = new Array(coords.length);
           for (let i = 0; i < coords.length; i++) {
             const pos = i / step;
@@ -895,13 +878,10 @@
           }
           return fullElev;
         }
-      } catch (err) {
-        console.warn('Errore recupero quote:', err);
-      }
+      } catch (err) {}
       return coords.map(() => 0);
     }
 
-    // --- RICOSTRUZIONE COMPLETA TRACCIATO ---
     async function rebuildRoute() {
       renderMarkers();
       renderWaypointList();
@@ -928,19 +908,17 @@
       state.routeCoords = combined;
       routePolyline.setLatLngs(combined);
 
-      // Distanze cumulative
       const cum = [0];
       for (let i = 1; i < combined.length; i++) {
         cum.push(cum[i - 1] + haversineKm(combined[i - 1][0], combined[i - 1][1], combined[i][0], combined[i][1]));
       }
       state.cumDistances = cum;
 
-      // Quote
       state.elevations = await fetchElevations(combined);
 
       updateStats();
       drawElevationChart();
-      showStatus('Percorso aggiornato!', 1800);
+      showStatus(`Percorso: ${state.stats.dist.toFixed(2)} km • D+ ${state.stats.gain} m`, 2500);
     }
 
     function updateStats() {
@@ -948,7 +926,6 @@
       let gain = 0, loss = 0;
       let minE = Infinity, maxE = -Infinity;
 
-      // Filtro leggero anti-rumore GPS (soglia 1.8m)
       let lastRef = state.elevations[0];
       state.elevations.forEach((e) => {
         if (e < minE) minE = e;
@@ -983,7 +960,6 @@
     function updateEstimatedTime() {
       const paceVal = document.getElementById('paceSelect').value;
       const baseMinPerKm = paceVal === 'fast' ? 4.75 : paceVal === 'med' ? 6.0 : 7.5;
-      // Regola Naismith adattata al trail: +1 ora ogni 600m D+
       const totalMinutes = (state.stats.dist * baseMinPerKm) + ((state.stats.gain / 600) * 60);
       const hrs = Math.floor(totalMinutes / 60);
       const mins = Math.round(totalMinutes % 60);
@@ -992,7 +968,6 @@
 
     document.getElementById('paceSelect').addEventListener('change', updateEstimatedTime);
 
-    // --- MARKER E LISTA TAPPE ---
     function renderMarkers() {
       markersLayer.clearLayers();
       state.waypoints.forEach((wp, idx) => {
@@ -1051,7 +1026,6 @@
       rebuildRoute();
     };
 
-    // Click sulla mappa per aggiungere punto
     map.on('click', (e) => {
       state.waypoints.push({
         lat: e.latlng.lat,
@@ -1061,7 +1035,6 @@
       rebuildRoute();
     });
 
-    // Pulsanti modifica traccia
     document.getElementById('btnUndo').addEventListener('click', () => {
       if (state.waypoints.length > 0) {
         state.waypoints.pop();
@@ -1092,7 +1065,6 @@
       rebuildRoute();
     });
 
-    // --- GEOCODING NOMINATIM ---
     async function geocodePlace(query) {
       const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`;
       const res = await fetch(url, { headers: { 'Accept-Language': 'it' } });
@@ -1124,7 +1096,6 @@
       if (e.key === 'Enter') document.getElementById('btnSearch').click();
     });
 
-    // Genera percorso da indicazioni testuali
     document.getElementById('btnBuildFromDirections').addEventListener('click', async () => {
       const startQ = document.getElementById('dirStart').value.trim();
       const viaQ = document.getElementById('dirVia').value.trim();
@@ -1150,7 +1121,6 @@
         const pEnd = await geocodePlace(endQ);
         if (pEnd) pts.push(pEnd);
       } else if (pts.length >= 2) {
-        // Chiusura ad anello sulla partenza
         pts.push({ lat: pStart.lat, lng: pStart.lng, name: `${pStart.name} (Anello)` });
       }
 
@@ -1164,11 +1134,9 @@
       if (state.routeCoords.length > 1) {
         map.fitBounds(routePolyline.getBounds(), { padding: [40, 40] });
       }
-      // Torna alla tab dati
       document.querySelector('[data-tab="tab-plan"]').click();
     });
 
-    // GPS utente
     document.getElementById('btnLocate').addEventListener('click', () => {
       if (!navigator.geolocation) {
         showStatus('GPS non supportato dal browser');
@@ -1184,12 +1152,12 @@
       );
     });
 
-    // --- GRAFICO ALTIMETRICO INTERATTIVO ---
     const canvas = document.getElementById('elevationCanvas');
     const ctx = canvas.getContext('2d');
 
     function drawElevationChart(hoverIndex = -1) {
       const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
       const dpr = window.devicePixelRatio || 1;
       canvas.width = rect.width * dpr;
       canvas.height = rect.height * dpr;
@@ -1203,7 +1171,7 @@
         ctx.fillStyle = '#94a3b8';
         ctx.font = '12px Inter, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('Traccia almeno 2 punti sulla mappa per visualizzare il profilo altimetrico', w / 2, h / 2);
+        ctx.fillText('Traccia almeno 2 punti sulla mappa per il profilo altimetrico', w / 2, h / 2);
         return;
       }
 
@@ -1216,7 +1184,6 @@
       const rangeE = Math.max(20, maxE - minE);
       const totalD = state.cumDistances[state.cumDistances.length - 1] || 1;
 
-      // Griglia orizzontale
       ctx.strokeStyle = '#e2e8f0';
       ctx.lineWidth = 1;
       ctx.fillStyle = '#64748b';
@@ -1233,7 +1200,6 @@
         ctx.fillText(`${elevVal}m`, pad.left - 5, y + 3);
       }
 
-      // Area profilo
       const grad = ctx.createLinearGradient(0, pad.top, 0, h - pad.bottom);
       grad.addColorStop(0, 'rgba(234, 88, 12, 0.35)');
       grad.addColorStop(1, 'rgba(234, 88, 12, 0.03)');
@@ -1256,7 +1222,6 @@
       ctx.fillStyle = grad;
       ctx.fill();
 
-      // Asse X distanze
       ctx.fillStyle = '#64748b';
       ctx.textAlign = 'center';
       for (let i = 0; i <= 4; i++) {
@@ -1265,7 +1230,6 @@
         ctx.fillText(`${dVal} km`, x, h - 5);
       }
 
-      // Cursore hover
       if (hoverIndex >= 0 && hoverIndex < state.elevations.length) {
         const hx = pad.left + (state.cumDistances[hoverIndex] / totalD) * plotW;
         const hy = pad.top + plotH - ((state.elevations[hoverIndex] - minE) / rangeE) * plotH;
@@ -1284,12 +1248,12 @@
       }
     }
 
-    canvas.addEventListener('mousemove', (e) => {
+    function handleChartPointer(clientX) {
       if (state.elevations.length < 2) return;
       const rect = canvas.getBoundingClientRect();
       const padLeft = 42, padRight = 14;
       const plotW = rect.width - padLeft - padRight;
-      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left - padLeft) / plotW));
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left - padLeft) / plotW));
       const targetDist = ratio * state.stats.dist;
 
       let closestIdx = 0;
@@ -1304,17 +1268,18 @@
       hoverMarker.setLatLng(coord).addTo(map);
       document.getElementById('hoverElevInfo').textContent =
         `Km ${state.cumDistances[closestIdx].toFixed(2)} • Quota ${Math.round(state.elevations[closestIdx])} m`;
-    });
+    }
+
+    canvas.addEventListener('mousemove', (e) => handleChartPointer(e.clientX));
+    canvas.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 0) handleChartPointer(e.touches[0].clientX);
+    }, { passive: true });
 
     canvas.addEventListener('mouseleave', () => {
       drawElevationChart(-1);
       hoverMarker.remove();
-      document.getElementById('hoverElevInfo').textContent = 'Passa sul grafico per ispezionare';
     });
 
-    window.addEventListener('resize', () => drawElevationChart());
-
-    // --- ESPORTAZIONE GPX ---
     document.getElementById('btnExportGpx').addEventListener('click', () => {
       if (state.routeCoords.length < 2) {
         showStatus('Crea prima un percorso da esportare!');
@@ -1324,8 +1289,7 @@
       const trkpts = state.routeCoords.map((c, i) => {
         const ele = state.elevations[i] !== undefined ? `<ele>${state.elevations[i].toFixed(1)}</ele>` : '';
         return `      <trkpt lat="${c[0].toFixed(6)}" lon="${c[1].toFixed(6)}">${ele}</trkpt>`;
-      }).join('
-');
+      }).join('\n');
 
       const gpx = `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="TrailPlanner Pro" xmlns="http://www.topografix.com/GPX/1/1">
@@ -1353,7 +1317,6 @@ ${trkpts}
       showStatus('File GPX scaricato!');
     });
 
-    // --- ITINERARI PREIMPOSTATI ---
     const presets = [
       {
         title: 'Anello Tre Cime di Lavaredo (Dolomiti)',
@@ -1404,8 +1367,7 @@ ${trkpts}
       presetsContainer.appendChild(div);
     });
 
-    // Disegno grafico iniziale
-    setTimeout(() => drawElevationChart(), 150);
+    setTimeout(() => drawElevationChart(), 200);
   </script>
 </body>
 </html>
