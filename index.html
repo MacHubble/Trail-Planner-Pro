@@ -21,9 +21,9 @@
       --bg-panel: #ffffff;
       --bg-muted: #f8fafc;
       --border: #e2e8f0;
-      --primary: #ea580c;
-      --primary-hover: #c2410c;
-      --primary-soft: #fff7ed;
+      --primary: #16a34a;
+      --primary-hover: #15803d;
+      --primary-soft: #f0fdf4;
       --secondary: #0d9488;
       --text-main: #0f172a;
       --text-muted: #64748b;
@@ -69,12 +69,12 @@
       width: 32px;
       height: 32px;
       border-radius: 8px;
-      background: linear-gradient(135deg, #f97316, #ea580c);
+      background: linear-gradient(135deg, #22c55e, #16a34a);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 1.1rem;
-      box-shadow: 0 2px 8px rgba(234, 88, 12, 0.4);
+      box-shadow: 0 2px 8px rgba(22, 163, 74, 0.4);
     }
 
     .brand span.badge {
@@ -178,7 +178,13 @@
       margin-bottom: 8px;
     }
 
-    input[type="text"], select {
+    .two-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    input[type="text"], input[type="number"], select {
       width: 100%;
       padding: 9px 11px;
       border: 1px solid #cbd5e1;
@@ -190,9 +196,9 @@
       outline: none;
     }
 
-    input[type="text"]:focus, select:focus {
+    input[type="text"]:focus, input[type="number"]:focus, select:focus {
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12);
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.14);
     }
 
     .btn {
@@ -334,7 +340,7 @@
       flex-shrink: 0;
     }
 
-    .wp-badge.start { background: #16a34a; }
+    .wp-badge.start { background: #15803d; }
     .wp-badge.end { background: #dc2626; }
 
     .preset-item {
@@ -361,6 +367,24 @@
     .preset-meta {
       font-size: 0.74rem;
       color: var(--text-muted);
+    }
+
+    .alt-box {
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    .alt-box-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #15803d;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
     }
 
     .map-area {
@@ -422,7 +446,8 @@
       pointer-events: none;
       opacity: 0;
       transition: opacity 0.2s;
-      white-space: nowrap;
+      max-width: 90%;
+      text-align: center;
     }
 
     .status-pill.show { opacity: 1; }
@@ -466,7 +491,7 @@
       width: 24px;
       height: 24px;
       border-radius: 50%;
-      background: #ea580c;
+      background: #16a34a;
       color: #fff;
       border: 2.5px solid #fff;
       font-weight: 800;
@@ -476,7 +501,7 @@
       justify-content: center;
       box-shadow: 0 2px 6px rgba(0,0,0,0.35);
     }
-    .custom-pin.start { background: #16a34a; }
+    .custom-pin.start { background: #15803d; }
     .custom-pin.end { background: #dc2626; }
 
     .mobile-toggle { display: none; }
@@ -491,7 +516,7 @@
         left: 0;
         right: 0;
         width: 100%;
-        height: 50dvh;
+        height: 56dvh;
         border-right: none;
         border-top: 2px solid var(--primary);
         border-radius: 16px 16px 0 0;
@@ -532,7 +557,7 @@
   <header>
     <div class="brand">
       <div class="brand-icon">⛰️</div>
-      <div>TrailPlanner <span style="color:#fb923c;">Pro</span></div>
+      <div>TrailPlanner <span style="color:#4ade80;">Pro</span></div>
       <span class="badge">OSM + Sentieri CAI</span>
     </div>
     <div class="header-actions">
@@ -633,20 +658,56 @@
       <div class="tab-content" id="tab-guide">
         <div class="card">
           <div class="card-title">Genera Percorso da Indicazioni</div>
-          <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:10px; line-height:1.4;">
-            Inserisci partenza, passaggio chiave (rifugio, passo o cima) e arrivo: l'app calcolerà automaticamente il tracciato sui sentieri.
+          <p style="font-size:0.77rem; color:var(--text-muted); margin-bottom:10px; line-height:1.4;">
+            Inserisci località e quota target: l'app cercherà automaticamente i sentieri che si mantengono alla quota desiderata o similare.
           </p>
 
-          <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Partenza</label>
+          <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Partenza *</label>
           <input type="text" id="dirStart" placeholder="Es. Rifugio Auronzo" style="margin-bottom:8px;" />
 
-          <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Passaggio / Cima (Opzionale)</label>
-          <input type="text" id="dirVia" placeholder="Es. Rifugio Locatelli" style="margin-bottom:8px;" />
+          <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Passaggio / Rifugio (Opzionale)</label>
+          <input type="text" id="dirVia" placeholder="Es. Rifugio Lavaredo" style="margin-bottom:8px;" />
 
-          <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Arrivo (lascia vuoto per anello)</label>
-          <input type="text" id="dirEnd" placeholder="Es. Rifugio Lavaredo (oppure vuoto = anello)" style="margin-bottom:10px;" />
+          <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Arrivo (Opzionale — vuoto = sentiero a quota)</label>
+          <input type="text" id="dirEnd" placeholder="Es. Rifugio Locatelli oppure vuoto" style="margin-bottom:10px;" />
 
-          <button class="btn btn-primary btn-block" id="btnBuildFromDirections">🧭 Calcola Percorso sui Sentieri</button>
+          <!-- SEZIONE QUOTA TARGET -->
+          <div class="alt-box">
+            <div class="alt-box-title">🏔️ Vincolo Altitudine / Mezza Costa</div>
+            <div class="two-cols">
+              <div>
+                <label style="font-size:0.71rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Quota da mantenere (m)</label>
+                <input type="number" id="dirTargetElev" placeholder="Es. 2300 (o vuoto=partenza)" min="0" max="4810" step="10" />
+              </div>
+              <div>
+                <label style="font-size:0.71rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Tolleranza quota</label>
+                <select id="dirElevTol">
+                  <option value="80">Stretta (±80 m)</option>
+                  <option value="150" selected>Media (±150 m)</option>
+                  <option value="250">Ampia (±250 m)</option>
+                </select>
+              </div>
+            </div>
+            <div class="two-cols" style="margin-top:8px;">
+              <div>
+                <label style="font-size:0.71rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Raggio esplorazione</label>
+                <select id="dirRadiusKm">
+                  <option value="2.5">Corto (~5-7 km)</option>
+                  <option value="4.5" selected>Medio (~9-13 km)</option>
+                  <option value="7.0">Lungo (~15-20 km)</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:0.71rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Tipo tracciato</label>
+                <select id="dirLoopType">
+                  <option value="loop" selected>Anello / Andata-Ritorno</option>
+                  <option value="traverse">Traversata a quota</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <button class="btn btn-primary btn-block" id="btnBuildFromDirections">🧭 Cerca Sentieri alla Quota Indicativa</button>
         </div>
       </div>
 
@@ -704,10 +765,10 @@
       elevations: [],
       cumDistances: [],
       routingMode: 'trail',
+      targetElevation: null,
       stats: { dist: 0, gain: 0, loss: 0, min: null, max: null }
     };
 
-    // Inizializzazione Mappa (Tre Cime di Lavaredo)
     const map = L.map('map', { zoomControl: true }).setView([46.6187, 12.2955], 13);
 
     const baseLayers = {
@@ -731,11 +792,9 @@
       attribution: '© Waymarked Trails'
     });
 
-    // Base veloce e affidabile + sentieri CAI attivi
     baseLayers.osm.addTo(map);
     hikingOverlay.addTo(map);
 
-    // Forza il ricalcolo dimensioni mappa al caricamento su mobile
     setTimeout(() => map.invalidateSize(), 250);
     window.addEventListener('resize', () => {
       map.invalidateSize();
@@ -745,7 +804,7 @@
     let activeBase = baseLayers.osm;
     const markersLayer = L.layerGroup().addTo(map);
     const routePolyline = L.polyline([], {
-      color: '#ea580c',
+      color: '#16a34a',
       weight: 5,
       opacity: 0.92,
       lineJoin: 'round'
@@ -761,7 +820,7 @@
 
     const statusPill = document.getElementById('statusPill');
     let statusTimer;
-    function showStatus(msg, duration = 2600) {
+    function showStatus(msg, duration = 3000) {
       statusPill.textContent = msg;
       statusPill.classList.add('show');
       clearTimeout(statusTimer);
@@ -818,6 +877,13 @@
                 Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
                 Math.sin(dLon / 2) ** 2;
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function offsetLatLng(lat, lng, distKm, bearingDeg) {
+      const brng = bearingDeg * Math.PI / 180;
+      const dLat = (distKm * Math.cos(brng)) / 111.32;
+      const dLng = (distKm * Math.sin(brng)) / (111.32 * Math.cos(lat * Math.PI / 180));
+      return { lat: lat + dLat, lng: lng + dLng };
     }
 
     function densifySegment(p1, p2, stepKm = 0.08) {
@@ -896,7 +962,7 @@
         return;
       }
 
-      showStatus('Calcolo percorso e quote altimetriche...', 0);
+      showStatus('Calcolo percorso sui sentieri e quote...', 0);
 
       let combined = [];
       for (let i = 0; i < state.waypoints.length - 1; i++) {
@@ -918,7 +984,7 @@
 
       updateStats();
       drawElevationChart();
-      showStatus(`Percorso: ${state.stats.dist.toFixed(2)} km • D+ ${state.stats.gain} m`, 2500);
+      showStatus(`Percorso: ${state.stats.dist.toFixed(2)} km • D+ ${state.stats.gain} m`, 2800);
     }
 
     function updateStats() {
@@ -1027,6 +1093,7 @@
     };
 
     map.on('click', (e) => {
+      state.targetElevation = null;
       state.waypoints.push({
         lat: e.latlng.lat,
         lng: e.latlng.lng,
@@ -1061,6 +1128,7 @@
 
     document.getElementById('btnClear').addEventListener('click', () => {
       state.waypoints = [];
+      state.targetElevation = null;
       hoverMarker.remove();
       rebuildRoute();
     });
@@ -1096,44 +1164,119 @@
       if (e.key === 'Enter') document.getElementById('btnSearch').click();
     });
 
+    // --- RICERCA SENTIERI A QUOTA TARGET / ISOIPSA ---
+    async function findContourWaypoints(startPt, endPt, targetElev, radiusKm, loopType) {
+      const center = endPt
+        ? { lat: (startPt.lat + endPt.lat) / 2, lng: (startPt.lng + endPt.lng) / 2 }
+        : startPt;
+
+      const candidates = [];
+      const radii = [radiusKm * 0.55, radiusKm];
+      for (const r of radii) {
+        for (let deg = 0; deg < 360; deg += 30) {
+          const pt = offsetLatLng(center.lat, center.lng, r, deg);
+          candidates.push({ lat: pt.lat, lng: pt.lng, bearing: deg, radius: r });
+        }
+      }
+
+      const elevs = await fetchElevations(candidates.map(c => [c.lat, c.lng]));
+      candidates.forEach((c, i) => {
+        c.elev = elevs[i];
+        c.diff = Math.abs(c.elev - targetElev);
+      });
+
+      candidates.sort((a, b) => a.diff - b.diff);
+
+      if (endPt) {
+        const bestVia = candidates[0];
+        return [
+          startPt,
+          { lat: bestVia.lat, lng: bestVia.lng, name: `Quota ~${Math.round(bestVia.elev)}m` },
+          endPt
+        ];
+      } else {
+        const wp1 = candidates[0];
+        let wp2 = candidates.find(c => {
+          const angleDiff = Math.abs(((c.bearing - wp1.bearing + 540) % 360) - 180);
+          return angleDiff >= 45 && angleDiff <= 150 && haversineKm(wp1.lat, wp1.lng, c.lat, c.lng) >= radiusKm * 0.45;
+        }) || candidates[1];
+
+        const result = [
+          startPt,
+          { lat: wp1.lat, lng: wp1.lng, name: `Sentiero ~${Math.round(wp1.elev)}m` }
+        ];
+
+        if (wp2) {
+          result.push({ lat: wp2.lat, lng: wp2.lng, name: `Sentiero ~${Math.round(wp2.elev)}m` });
+        }
+
+        if (loopType === 'loop') {
+          result.push({ lat: startPt.lat, lng: startPt.lng, name: `${startPt.name} (Rientro)` });
+        }
+        return result;
+      }
+    }
+
     document.getElementById('btnBuildFromDirections').addEventListener('click', async () => {
       const startQ = document.getElementById('dirStart').value.trim();
       const viaQ = document.getElementById('dirVia').value.trim();
       const endQ = document.getElementById('dirEnd').value.trim();
+      const targetElevRaw = document.getElementById('dirTargetElev').value.trim();
+      const tolElev = parseInt(document.getElementById('dirElevTol').value, 10) || 150;
+      const radiusKm = parseFloat(document.getElementById('dirRadiusKm').value) || 4.5;
+      const loopType = document.getElementById('dirLoopType').value;
 
       if (!startQ) {
         showStatus('Inserisci almeno il punto di partenza');
         return;
       }
 
-      showStatus('Ricerca punti e tracciamento sentieri...', 0);
-      const pts = [];
+      showStatus('Ricerca località e quote dei sentieri...', 0);
       const pStart = await geocodePlace(startQ);
       if (!pStart) { showStatus('Partenza non trovata'); return; }
-      pts.push(pStart);
+
+      const startElevArr = await fetchElevations([[pStart.lat, pStart.lng]]);
+      const startElev = Math.round(startElevArr[0] || 0);
+      pStart.name = `${pStart.name} (${startElev}m)`;
+
+      const targetElev = targetElevRaw !== '' ? parseInt(targetElevRaw, 10) : startElev;
+      state.targetElevation = targetElev;
+
+      let pts = [];
 
       if (viaQ) {
+        pts.push(pStart);
         const pVia = await geocodePlace(viaQ);
         if (pVia) pts.push(pVia);
-      }
-
-      if (endQ) {
-        const pEnd = await geocodePlace(endQ);
-        if (pEnd) pts.push(pEnd);
-      } else if (pts.length >= 2) {
-        pts.push({ lat: pStart.lat, lng: pStart.lng, name: `${pStart.name} (Anello)` });
-      }
-
-      if (pts.length < 2) {
-        showStatus('Inserisci anche un passaggio o un arrivo');
-        return;
+        if (endQ) {
+          const pEnd = await geocodePlace(endQ);
+          if (pEnd) pts.push(pEnd);
+        } else if (loopType === 'loop') {
+          pts.push({ lat: pStart.lat, lng: pStart.lng, name: `${pStart.name} (Anello)` });
+        }
+      } else {
+        const pEnd = endQ ? await geocodePlace(endQ) : null;
+        showStatus(`Ricerca sentieri intorno a ${targetElev} m (±${tolElev} m)...`, 0);
+        pts = await findContourWaypoints(pStart, pEnd, targetElev, radiusKm, loopType);
       }
 
       state.waypoints = pts;
       await rebuildRoute();
+
       if (state.routeCoords.length > 1) {
         map.fitBounds(routePolyline.getBounds(), { padding: [40, 40] });
       }
+
+      if (state.elevations.length > 0) {
+        const avgElev = Math.round(state.elevations.reduce((a, b) => a + b, 0) / state.elevations.length);
+        const delta = Math.abs(avgElev - targetElev);
+        if (delta <= tolElev) {
+          showStatus(`Trovato! Quota media ${avgElev}m (target ${targetElev}m) • ${state.stats.dist.toFixed(1)} km`, 4200);
+        } else {
+          showStatus(`Quota media sentieri: ${avgElev}m (scostamento ${delta}m dal target ${targetElev}m)`, 4500);
+        }
+      }
+
       document.querySelector('[data-tab="tab-plan"]').click();
     });
 
@@ -1179,8 +1322,11 @@
       const plotW = w - pad.left - pad.right;
       const plotH = h - pad.top - pad.bottom;
 
-      const minE = Math.min(...state.elevations);
-      const maxE = Math.max(...state.elevations);
+      const allVals = state.targetElevation !== null
+        ? [...state.elevations, state.targetElevation]
+        : state.elevations;
+      const minE = Math.min(...allVals);
+      const maxE = Math.max(...allVals);
       const rangeE = Math.max(20, maxE - minE);
       const totalD = state.cumDistances[state.cumDistances.length - 1] || 1;
 
@@ -1200,9 +1346,25 @@
         ctx.fillText(`${elevVal}m`, pad.left - 5, y + 3);
       }
 
+      if (state.targetElevation !== null) {
+        const ty = pad.top + plotH - ((state.targetElevation - minE) / rangeE) * plotH;
+        ctx.save();
+        ctx.strokeStyle = '#0d9488';
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, ty);
+        ctx.lineTo(w - pad.right, ty);
+        ctx.stroke();
+        ctx.fillStyle = '#0f766e';
+        ctx.textAlign = 'left';
+        ctx.fillText(`Target ${state.targetElevation}m`, pad.left + 4, Math.max(pad.top + 9, ty - 3));
+        ctx.restore();
+      }
+
       const grad = ctx.createLinearGradient(0, pad.top, 0, h - pad.bottom);
-      grad.addColorStop(0, 'rgba(234, 88, 12, 0.35)');
-      grad.addColorStop(1, 'rgba(234, 88, 12, 0.03)');
+      grad.addColorStop(0, 'rgba(22, 163, 74, 0.35)');
+      grad.addColorStop(1, 'rgba(22, 163, 74, 0.03)');
 
       ctx.beginPath();
       state.elevations.forEach((elev, i) => {
@@ -1212,7 +1374,7 @@
         else ctx.lineTo(x, y);
       });
 
-      ctx.strokeStyle = '#ea580c';
+      ctx.strokeStyle = '#16a34a';
       ctx.lineWidth = 2.2;
       ctx.stroke();
 
@@ -1357,6 +1519,7 @@ ${trkpts}
       div.className = 'preset-item';
       div.innerHTML = `<div class="preset-title">${p.title}</div><div class="preset-meta">${p.meta}</div>`;
       div.addEventListener('click', async () => {
+        state.targetElevation = null;
         state.waypoints = JSON.parse(JSON.stringify(p.points));
         await rebuildRoute();
         if (state.routeCoords.length > 1) {
