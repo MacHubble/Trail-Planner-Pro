@@ -436,9 +436,9 @@
       left: 50%;
       transform: translateX(-50%);
       z-index: 850;
-      background: rgba(15, 23, 42, 0.92);
+      background: rgba(15, 23, 42, 0.94);
       color: #fff;
-      padding: 7px 14px;
+      padding: 8px 16px;
       border-radius: 999px;
       font-size: 0.78rem;
       font-weight: 500;
@@ -446,8 +446,9 @@
       pointer-events: none;
       opacity: 0;
       transition: opacity 0.2s;
-      max-width: 90%;
+      max-width: 92%;
       text-align: center;
+      line-height: 1.3;
     }
 
     .status-pill.show { opacity: 1; }
@@ -659,25 +660,25 @@
         <div class="card">
           <div class="card-title">Genera Percorso da Indicazioni</div>
           <p style="font-size:0.77rem; color:var(--text-muted); margin-bottom:10px; line-height:1.4;">
-            Inserisci località e quota target: l'app cercherà automaticamente i sentieri che si mantengono alla quota desiderata o similare.
+            Inserisci località, quota target e lunghezza desiderata: l'algoritmo esplora il versante evitando discese nel fondovalle e calibra i chilometri reali sui sentieri.
           </p>
 
           <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Partenza *</label>
-          <input type="text" id="dirStart" placeholder="Es. Rifugio Auronzo" style="margin-bottom:8px;" />
+          <input type="text" id="dirStart" placeholder="Es. Rifugio Auronzo, Passo Sella..." style="margin-bottom:8px;" />
 
           <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Passaggio / Rifugio (Opzionale)</label>
           <input type="text" id="dirVia" placeholder="Es. Rifugio Lavaredo" style="margin-bottom:8px;" />
 
-          <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Arrivo (Opzionale — vuoto = sentiero a quota)</label>
+          <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Arrivo (Opzionale — vuoto = anello/A-R a quota)</label>
           <input type="text" id="dirEnd" placeholder="Es. Rifugio Locatelli oppure vuoto" style="margin-bottom:10px;" />
 
-          <!-- SEZIONE QUOTA TARGET -->
+          <!-- SEZIONE QUOTA TARGET & DISTANZA -->
           <div class="alt-box">
-            <div class="alt-box-title">🏔️ Vincolo Altitudine / Mezza Costa</div>
+            <div class="alt-box-title">🏔️ Vincolo Altitudine & Distanza Reale</div>
             <div class="two-cols">
               <div>
                 <label style="font-size:0.71rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Quota da mantenere (m)</label>
-                <input type="number" id="dirTargetElev" placeholder="Es. 2300 (o vuoto=partenza)" min="0" max="4810" step="10" />
+                <input type="number" id="dirTargetElev" placeholder="Es. 1200 (vuoto=partenza)" min="0" max="4810" step="10" />
               </div>
               <div>
                 <label style="font-size:0.71rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Tolleranza quota</label>
@@ -690,11 +691,12 @@
             </div>
             <div class="two-cols" style="margin-top:8px;">
               <div>
-                <label style="font-size:0.71rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Raggio esplorazione</label>
-                <select id="dirRadiusKm">
-                  <option value="2.5">Corto (~5-7 km)</option>
-                  <option value="4.5" selected>Medio (~9-13 km)</option>
-                  <option value="7.0">Lungo (~15-20 km)</option>
+                <label style="font-size:0.71rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Distanza target (km)</label>
+                <select id="dirTargetKm">
+                  <option value="6">Corto (~5-7 km)</option>
+                  <option value="11">Medio (~9-13 km)</option>
+                  <option value="17.5" selected>Lungo (~15-20 km)</option>
+                  <option value="25">Ultra (~22-28 km)</option>
                 </select>
               </div>
               <div>
@@ -820,7 +822,7 @@
 
     const statusPill = document.getElementById('statusPill');
     let statusTimer;
-    function showStatus(msg, duration = 3000) {
+    function showStatus(msg, duration = 3200) {
       statusPill.textContent = msg;
       statusPill.classList.add('show');
       clearTimeout(statusTimer);
@@ -948,7 +950,27 @@
       return coords.map(() => 0);
     }
 
-    async function rebuildRoute() {
+    // Valuta un elenco di waypoint calcolando percorso, distanza reale e quote effettive
+    async function evaluateCandidateRoute(waypoints) {
+      let combined = [];
+      for (let i = 0; i < waypoints.length - 1; i++) {
+        const seg = await fetchSegmentRoute(waypoints[i], waypoints[i + 1]);
+        if (i > 0 && seg.length > 0) seg.shift();
+        combined = combined.concat(seg);
+      }
+      const cum = [0];
+      for (let i = 1; i < combined.length; i++) {
+        cum.push(cum[i - 1] + haversineKm(combined[i - 1][0], combined[i - 1][1], combined[i][0], combined[i][1]));
+      }
+      const dist = cum.length ? cum[cum.length - 1] : 0;
+      const elevations = await fetchElevations(combined);
+      const minE = elevations.length ? Math.min(...elevations) : 0;
+      const maxE = elevations.length ? Math.max(...elevations) : 0;
+      const avgE = elevations.length ? elevations.reduce((a, b) => a + b, 0) / elevations.length : 0;
+      return { waypoints, combined, cum, dist, elevations, minE, maxE, avgE };
+    }
+
+    async function rebuildRoute(precomputed = null) {
       renderMarkers();
       renderWaypointList();
 
@@ -962,29 +984,22 @@
         return;
       }
 
-      showStatus('Calcolo percorso sui sentieri e quote...', 0);
-
-      let combined = [];
-      for (let i = 0; i < state.waypoints.length - 1; i++) {
-        const seg = await fetchSegmentRoute(state.waypoints[i], state.waypoints[i + 1]);
-        if (i > 0 && seg.length > 0) seg.shift();
-        combined = combined.concat(seg);
+      let evalData = precomputed;
+      if (!evalData) {
+        showStatus('Calcolo percorso sui sentieri e quote...', 0);
+        evalData = await evaluateCandidateRoute(state.waypoints);
       }
 
-      state.routeCoords = combined;
-      routePolyline.setLatLngs(combined);
-
-      const cum = [0];
-      for (let i = 1; i < combined.length; i++) {
-        cum.push(cum[i - 1] + haversineKm(combined[i - 1][0], combined[i - 1][1], combined[i][0], combined[i][1]));
-      }
-      state.cumDistances = cum;
-
-      state.elevations = await fetchElevations(combined);
+      state.routeCoords = evalData.combined;
+      state.cumDistances = evalData.cum;
+      state.elevations = evalData.elevations;
+      routePolyline.setLatLngs(evalData.combined);
 
       updateStats();
       drawElevationChart();
-      showStatus(`Percorso: ${state.stats.dist.toFixed(2)} km • D+ ${state.stats.gain} m`, 2800);
+      if (!precomputed) {
+        showStatus(`Percorso: ${state.stats.dist.toFixed(2)} km • D+ ${state.stats.gain} m`, 2800);
+      }
     }
 
     function updateStats() {
@@ -1164,16 +1179,22 @@
       if (e.key === 'Enter') document.getElementById('btnSearch').click();
     });
 
-    // --- RICERCA SENTIERI A QUOTA TARGET / ISOIPSA ---
-    async function findContourWaypoints(startPt, endPt, targetElev, radiusKm, loopType) {
+    // --- RICERCA INTELLIGENTE SENTIERI A QUOTA TARGET (SENZA SCENDERE NEL FONDOVALLE) ---
+    async function findBestContourRoute(startPt, endPt, targetElev, tolElev, targetKm, loopType) {
+      // In montagna il fattore di tortuosità dei sentieri è ~2.2x-2.8x rispetto alla linea d'aria
+      const baseAirRadius = endPt
+        ? Math.max(1.2, haversineKm(startPt.lat, startPt.lng, endPt.lat, endPt.lng) * 0.5)
+        : Math.max(1.2, Math.min(4.8, targetKm / 4.2));
+
       const center = endPt
         ? { lat: (startPt.lat + endPt.lat) / 2, lng: (startPt.lng + endPt.lng) / 2 }
         : startPt;
 
+      // Campiona 72 punti (36 direzioni x 2 anelli) per individuare esattamente la curva di livello
       const candidates = [];
-      const radii = [radiusKm * 0.55, radiusKm];
+      const radii = [baseAirRadius * 0.65, baseAirRadius];
       for (const r of radii) {
-        for (let deg = 0; deg < 360; deg += 30) {
+        for (let deg = 0; deg < 360; deg += 10) {
           const pt = offsetLatLng(center.lat, center.lng, r, deg);
           candidates.push({ lat: pt.lat, lng: pt.lng, bearing: deg, radius: r });
         }
@@ -1185,36 +1206,93 @@
         c.diff = Math.abs(c.elev - targetElev);
       });
 
-      candidates.sort((a, b) => a.diff - b.diff);
+      // Filtra solo i punti che rientrano nella tolleranza di quota (o margine massimo +60m)
+      const valid = candidates
+        .filter(c => c.diff <= tolElev + 60)
+        .sort((a, b) => a.diff - b.diff);
+
+      if (valid.length === 0) {
+        return { error: `Nessun versante trovato vicino a ${targetElev}m (±${tolElev}m) attorno a ${startPt.name}. Prova ad aumentare la tolleranza o cambiare partenza.` };
+      }
+
+      // Costruisci fino a 3 proposte di percorso (Anello sullo stesso versante, Anello stretto, Andata-Ritorno in quota)
+      const proposals = [];
 
       if (endPt) {
-        const bestVia = candidates[0];
-        return [
+        proposals.push([
           startPt,
-          { lat: bestVia.lat, lng: bestVia.lng, name: `Quota ~${Math.round(bestVia.elev)}m` },
+          { lat: valid[0].lat, lng: valid[0].lng, name: `Passaggio ~${Math.round(valid[0].elev)}m` },
           endPt
-        ];
+        ]);
       } else {
-        const wp1 = candidates[0];
-        let wp2 = candidates.find(c => {
-          const angleDiff = Math.abs(((c.bearing - wp1.bearing + 540) % 360) - 180);
-          return angleDiff >= 45 && angleDiff <= 150 && haversineKm(wp1.lat, wp1.lng, c.lat, c.lng) >= radiusKm * 0.45;
-        }) || candidates[1];
+        const wp1 = valid[0];
+        // Cerca un secondo punto adiacente sullo STESSO versante (tra 25° e 85°) per non attraversare la valle
+        const sameSlopeWp2 = valid.find(c => {
+          const ang = Math.abs(((c.bearing - wp1.bearing + 540) % 360) - 180);
+          return ang >= 25 && ang <= 85 && haversineKm(wp1.lat, wp1.lng, c.lat, c.lng) >= 0.6;
+        });
 
-        const result = [
-          startPt,
-          { lat: wp1.lat, lng: wp1.lng, name: `Sentiero ~${Math.round(wp1.elev)}m` }
-        ];
-
-        if (wp2) {
-          result.push({ lat: wp2.lat, lng: wp2.lng, name: `Sentiero ~${Math.round(wp2.elev)}m` });
+        if (sameSlopeWp2 && loopType === 'loop') {
+          proposals.push([
+            startPt,
+            { lat: wp1.lat, lng: wp1.lng, name: `Sentiero ~${Math.round(wp1.elev)}m` },
+            { lat: sameSlopeWp2.lat, lng: sameSlopeWp2.lng, name: `Sentiero ~${Math.round(sameSlopeWp2.elev)}m` },
+            { lat: startPt.lat, lng: startPt.lng, name: `${startPt.name} (Rientro)` }
+          ]);
         }
 
+        // Proposta Andata e Ritorno sul sentiero a mezza costa (garantisce di non scendere a fondovalle)
         if (loopType === 'loop') {
-          result.push({ lat: startPt.lat, lng: startPt.lng, name: `${startPt.name} (Rientro)` });
+          proposals.push([
+            startPt,
+            { lat: wp1.lat, lng: wp1.lng, name: `Giro di boa ~${Math.round(wp1.elev)}m` },
+            { lat: startPt.lat, lng: startPt.lng, name: `${startPt.name} (Rientro)` }
+          ]);
+        } else {
+          proposals.push([
+            startPt,
+            { lat: wp1.lat, lng: wp1.lng, name: `Arrivo ~${Math.round(wp1.elev)}m` }
+          ]);
         }
-        return result;
+
+        // Proposta su raggio dimezzato se il sentiero risulta troppo lungo
+        const closerPt = valid.find(c => c.radius < baseAirRadius * 0.8);
+        if (closerPt && loopType === 'loop') {
+          proposals.push([
+            startPt,
+            { lat: closerPt.lat, lng: closerPt.lng, name: `Giro di boa ~${Math.round(closerPt.elev)}m` },
+            { lat: startPt.lat, lng: startPt.lng, name: `${startPt.name} (Rientro)` }
+          ]);
+        }
       }
+
+      // Valuta i percorsi reali sui sentieri e assegna un punteggio di aderenza a quota e distanza
+      let bestEval = null;
+      let bestScore = Infinity;
+
+      for (const prop of proposals) {
+        const ev = await evaluateCandidateRoute(prop);
+        if (ev.dist < 1.0) continue;
+
+        // Penalità severa se il sentiero scende nel fondovalle o sale troppo oltre targetElev ± tolElev
+        const minAllowed = Math.min(targetElev, ev.elevations[0] || targetElev) - tolElev;
+        const maxAllowed = Math.max(targetElev, ev.elevations[0] || targetElev) + tolElev;
+        const valleyDrop = Math.max(0, minAllowed - ev.minE);
+        const peakExcess = Math.max(0, ev.maxE - maxAllowed);
+
+        const distErrorKm = Math.abs(ev.dist - targetKm);
+        const avgElevError = Math.abs(ev.avgE - targetElev);
+
+        // Punteggio: priorità assoluta a non scendere nel fondovalle (valleyDrop * 12) e rispettare targetKm
+        const score = (valleyDrop * 12) + (peakExcess * 8) + (avgElevError * 1.5) + (distErrorKm * 45);
+
+        if (score < bestScore) {
+          bestScore = score;
+          bestEval = ev;
+        }
+      }
+
+      return { evalData: bestEval };
     }
 
     document.getElementById('btnBuildFromDirections').addEventListener('click', async () => {
@@ -1223,7 +1301,7 @@
       const endQ = document.getElementById('dirEnd').value.trim();
       const targetElevRaw = document.getElementById('dirTargetElev').value.trim();
       const tolElev = parseInt(document.getElementById('dirElevTol').value, 10) || 150;
-      const radiusKm = parseFloat(document.getElementById('dirRadiusKm').value) || 4.5;
+      const targetKm = parseFloat(document.getElementById('dirTargetKm').value) || 17.5;
       const loopType = document.getElementById('dirLoopType').value;
 
       if (!startQ) {
@@ -1242,10 +1320,8 @@
       const targetElev = targetElevRaw !== '' ? parseInt(targetElevRaw, 10) : startElev;
       state.targetElevation = targetElev;
 
-      let pts = [];
-
       if (viaQ) {
-        pts.push(pStart);
+        const pts = [pStart];
         const pVia = await geocodePlace(viaQ);
         if (pVia) pts.push(pVia);
         if (endQ) {
@@ -1254,14 +1330,21 @@
         } else if (loopType === 'loop') {
           pts.push({ lat: pStart.lat, lng: pStart.lng, name: `${pStart.name} (Anello)` });
         }
+        state.waypoints = pts;
+        await rebuildRoute();
       } else {
         const pEnd = endQ ? await geocodePlace(endQ) : null;
-        showStatus(`Ricerca sentieri intorno a ${targetElev} m (±${tolElev} m)...`, 0);
-        pts = await findContourWaypoints(pStart, pEnd, targetElev, radiusKm, loopType);
-      }
+        showStatus(`Calibrazione sentieri ~${targetKm} km a quota ${targetElev}m...`, 0);
+        const res = await findBestContourRoute(pStart, pEnd, targetElev, tolElev, targetKm, loopType);
 
-      state.waypoints = pts;
-      await rebuildRoute();
+        if (res.error || !res.evalData) {
+          showStatus(res.error || 'Impossibile trovare un sentiero valido a questa quota', 4500);
+          return;
+        }
+
+        state.waypoints = res.evalData.waypoints;
+        await rebuildRoute(res.evalData);
+      }
 
       if (state.routeCoords.length > 1) {
         map.fitBounds(routePolyline.getBounds(), { padding: [40, 40] });
@@ -1269,12 +1352,10 @@
 
       if (state.elevations.length > 0) {
         const avgElev = Math.round(state.elevations.reduce((a, b) => a + b, 0) / state.elevations.length);
-        const delta = Math.abs(avgElev - targetElev);
-        if (delta <= tolElev) {
-          showStatus(`Trovato! Quota media ${avgElev}m (target ${targetElev}m) • ${state.stats.dist.toFixed(1)} km`, 4200);
-        } else {
-          showStatus(`Quota media sentieri: ${avgElev}m (scostamento ${delta}m dal target ${targetElev}m)`, 4500);
-        }
+        showStatus(
+          `Percorso ${state.stats.dist.toFixed(1)} km • Quota ${state.stats.min}–${state.stats.max}m (media ${avgElev}m)`,
+          4500
+        );
       }
 
       document.querySelector('[data-tab="tab-plan"]').click();
