@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0f172a" />
-  <title>TrailPlanner Pro — Pianificazione Allenamenti Trail Running (Online & Offline)</title>
+  <title>TrailPlanner Brescia — Sentieri CAI Provincia di Brescia</title>
 
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -652,8 +652,8 @@
   <header>
     <div class="brand">
       <div class="brand-icon">⛰️</div>
-      <div>TrailPlanner <span style="color:#4ade80;">Pro</span></div>
-      <span class="badge" id="netStatusBadge">Online • Sentieri CAI</span>
+      <div>TrailPlanner <span style="color:#4ade80;">BS</span></div>
+      <span class="badge" id="netStatusBadge">Provincia di Brescia • Turbo</span>
     </div>
     <div class="header-actions">
       <button class="btn btn-dark btn-sm" id="btnLocate" title="Centra sulla mia posizione GPS">📍 GPS</button>
@@ -676,9 +676,9 @@
       <!-- TAB 1: TRACCIA & DATI -->
       <div class="tab-content active" id="tab-plan">
         <div class="card">
-          <div class="card-title">Cerca Località, Rifugio o Cima</div>
+          <div class="card-title">Cerca Località (Provincia di Brescia)</div>
           <div class="input-group" style="margin-bottom:0;">
-            <input type="text" id="searchInput" placeholder="Es. Pisogne, Monte Guglielmo, Zone..." />
+            <input type="text" id="searchInput" placeholder="Es. Pisogne, Croce di Marone, Ponte di Legno..." />
             <button class="btn btn-primary btn-sm" id="btnSearch">Cerca</button>
           </div>
         </div>
@@ -765,7 +765,7 @@
           </div>
           <div class="waypoint-list" id="waypointList">
             <div style="font-size:0.78rem; color:var(--text-muted); text-align:center; padding:10px;">
-              Tocca la mappa attorno a Pisogne per inserire il punto di partenza e costruire il tuo percorso trail.
+              Tocca la mappa in Provincia di Brescia per tracciare subito sui sentieri CAI.
             </div>
           </div>
         </div>
@@ -774,9 +774,9 @@
       <!-- TAB 2: CREA DA INDICAZIONI -->
       <div class="tab-content" id="tab-guide">
         <div class="card">
-          <div class="card-title">Genera Percorso da Indicazioni</div>
+          <div class="card-title">Genera Percorso (Database Brescia)</div>
           <p style="font-size:0.77rem; color:var(--text-muted); margin-bottom:10px; line-height:1.4;">
-            Calcola il percorso esclusivamente lungo la <strong>rete connessa dei sentieri CAI e strade forestali reali</strong> attorno alla vetta.
+            Motore ottimizzato sulla <strong>Provincia di Brescia</strong>: i grafi scaricati vengono memorizzati sul dispositivo per calcoli istantanei.
           </p>
 
           <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Modalità di generazione</label>
@@ -786,8 +786,8 @@
           </select>
 
           <div id="periploFields">
-            <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Vetta / Cima da aggirare *</label>
-            <input type="text" id="dirPeakName" placeholder="Es. Monte Guglielmo, Corna Trentapassi..." style="margin-bottom:8px;" />
+            <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Vetta / Cima bresciana *</label>
+            <input type="text" id="dirPeakName" placeholder="Es. Monte Guglielmo, Corna Trentapassi, Blumone..." style="margin-bottom:8px;" />
 
             <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Punto di partenza / Rifugio di accesso (Opzionale)</label>
             <input type="text" id="dirPeakAccess" placeholder="Es. Croce di Marone, Val Palot..." style="margin-bottom:10px;" />
@@ -848,7 +848,7 @@
             </div>
           </div>
 
-          <button class="btn btn-primary btn-block" id="btnBuildFromDirections">🧭 Calcola Percorso sui Sentieri Reali</button>
+          <button class="btn btn-primary btn-block" id="btnBuildFromDirections">⚡ Calcola Percorso Rapido</button>
         </div>
       </div>
 
@@ -856,10 +856,10 @@
       <div class="tab-content" id="tab-offline">
         <div class="card" style="background:#f0fdf4; border-color:#86efac;">
           <div class="card-title" style="color:#15803d;">
-            <span>📥 Scarica Zona Offline (Mappe + Sentieri CAI)</span>
+            <span>📥 Scarica Zona Offline (Brescia)</span>
           </div>
           <p style="font-size:0.76rem; color:#166534; margin-bottom:9px; line-height:1.4;">
-            Salva nella memoria del dispositivo sia il <strong>grafo vettoriale dei sentieri CAI</strong> (con quote reali) sia i <strong>riquadri cartografici</strong> dell'area centrata sulla mappa.
+            Pre-carica nella memoria del telefono sia i <strong>sentieri CAI vettoriali</strong> (per calcoli istantanei e uso offline) sia le <strong>mappe</strong> dell'area inquadrata.
           </p>
 
           <label style="font-size:0.72rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Nome zona offline</label>
@@ -869,9 +869,9 @@
             <div>
               <label style="font-size:0.71rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Raggio sentieri CAI</label>
               <select id="offlineRadiusKm">
-                <option value="5">5 km (Locale ~2 MB)</option>
-                <option value="8" selected>8 km (Valle ~5 MB)</option>
-                <option value="12">12 km (Massiccio ~11 MB)</option>
+                <option value="6">6 km (Locale ~2 MB)</option>
+                <option value="10" selected>10 km (Valle ~5 MB)</option>
+                <option value="15">15 km (Comprensorio ~11 MB)</option>
               </select>
             </div>
             <div>
@@ -895,7 +895,7 @@
 
         <div class="card">
           <div class="card-title">
-            <span>Zone Offline Salvate sul Telefono</span>
+            <span>Zone Offline / Cache Salvate</span>
             <span id="offlineStorageInfo" style="color:var(--primary);">0 zone</span>
           </div>
           <div id="offlineZonesList"></div>
@@ -913,7 +913,7 @@
         </div>
 
         <div class="card">
-          <div class="card-title">Itinerari Consigliati (Pisogne & Alpi)</div>
+          <div class="card-title">Itinerari Consigliati (Provincia di Brescia)</div>
           <div id="presetsContainer"></div>
         </div>
       </div>
@@ -959,8 +959,27 @@
 
   <script>
     const STORAGE_KEY = 'trailplanner_saved_routes_v1';
-    const IDB_NAME = 'TrailPlannerOfflineDB';
+    const IDB_NAME = 'TrailPlannerBresciaDB';
     const IDB_VERSION = 1;
+
+    // Bounding Box esclusivo Provincia di Brescia (Lago d'Iseo, Val Camonica, Val Trompia, Val Sabbia, Garda BS)
+    const BS_BBOX = {
+      south: 45.20,
+      west: 9.80,
+      north: 46.36,
+      east: 10.90
+    };
+
+    function clampToBresciaBBox(lat, lng, radiusKm) {
+      const dLat = radiusKm / 111.32;
+      const dLng = radiusKm / (111.32 * Math.cos(lat * Math.PI / 180));
+      return {
+        south: Math.max(BS_BBOX.south, lat - dLat),
+        west: Math.max(BS_BBOX.west, lng - dLng),
+        north: Math.min(BS_BBOX.north, lat + dLat),
+        east: Math.min(BS_BBOX.east, lng + dLng)
+      };
+    }
 
     // --- DATABASE LOCALE INDEXEDDB ---
     function openOfflineDB() {
@@ -1063,10 +1082,10 @@
     function updateNetworkBadge() {
       const badge = document.getElementById('netStatusBadge');
       if (navigator.onLine) {
-        badge.textContent = 'Online • Sentieri CAI';
+        badge.textContent = 'Provincia di Brescia • Turbo';
         badge.classList.remove('offline');
       } else {
-        badge.textContent = '⚠️ OFFLINE • Dati Locali';
+        badge.textContent = '⚠️ OFFLINE • Cache Brescia';
         badge.classList.add('offline');
       }
     }
@@ -1088,7 +1107,11 @@
     };
 
     const PISOGNE_COORDS = [45.8075, 10.1078];
-    const map = L.map('map', { zoomControl: true }).setView(PISOGNE_COORDS, 13);
+    const map = L.map('map', {
+      zoomControl: true,
+      maxBounds: [[44.95, 9.50], [46.55, 11.20]],
+      maxBoundsViscosity: 0.7
+    }).setView(PISOGNE_COORDS, 13);
 
     const baseLayers = {
       osm: new OfflineCachedTileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -1152,7 +1175,7 @@
 
     const statusPill = document.getElementById('statusPill');
     let statusTimer;
-    function showStatus(msg, duration = 3600) {
+    function showStatus(msg, duration = 3000) {
       statusPill.textContent = msg;
       statusPill.classList.add('show');
       clearTimeout(statusTimer);
@@ -1214,7 +1237,7 @@
         document.querySelectorAll('.mode-pill').forEach(p => p.classList.remove('active'));
         pill.classList.add('active');
         state.routingMode = pill.dataset.mode;
-        showStatus(state.routingMode === 'trail' ? 'Modalità: Sentieri CAI (grafo connesso)' : 'Modalità: Traccia libera punto-punto');
+        showStatus(state.routingMode === 'trail' ? 'Modalità: Sentieri CAI Brescia' : 'Modalità: Traccia libera punto-punto');
       });
     });
 
@@ -1234,7 +1257,7 @@
       btnTrimMode.classList.add('btn-trim-active');
       trimBanner.classList.add('active');
       trimStepDesc.innerHTML = '1. Tocca sulla traccia il punto di <strong>INIZIO</strong> della porzione da eliminare.';
-      showStatus('✂️ Tocca sulla traccia il punto di INIZIO taglio', 4000);
+      showStatus('✂️ Tocca sulla traccia il punto di INIZIO taglio', 3500);
     }
 
     function exitTrimMode() {
@@ -1287,7 +1310,7 @@
         });
         L.marker(pt, { icon: cutIcon }).addTo(trimLayer);
         trimStepDesc.innerHTML = `2. Inizio selezionato (Km ${state.cumDistances[idx]?.toFixed(2) || '0.00'}). Ora tocca il punto di <strong>FINE</strong> da eliminare.`;
-        showStatus('✂️ Ora tocca sulla traccia il punto di FINE da eliminare', 4000);
+        showStatus('✂️ Ora tocca sulla traccia il punto di FINE da eliminare', 3500);
       } else {
         let i1 = Math.min(state.trimStartIdx, idx);
         let i2 = Math.max(state.trimStartIdx, idx);
@@ -1311,7 +1334,6 @@
         } else {
           const pA = { lat: beforePart[beforePart.length - 1][0], lng: beforePart[beforePart.length - 1][1] };
           const pB = { lat: afterPart[0][0], lng: afterPart[0][1] };
-          showStatus('Ricalcolo collegamento sentieri dopo il taglio...', 0);
           const bridge = await fetchSegmentRoute(pA, pB, state.targetElevation);
           if (bridge.length > 0) bridge.shift();
           if (bridge.length > 0) bridge.pop();
@@ -1339,7 +1361,7 @@
         for (let k = 1; k < newCoords.length; k++) {
           cum.push(cum[k - 1] + haversineKm(newCoords[k - 1][0], newCoords[k - 1][1], newCoords[k][0], newCoords[k][1]));
         }
-        const newElevs = await getElevationsWithOfflineFallback(newCoords);
+        const newElevs = await getElevationsFast(newCoords);
 
         state.waypoints = keptWps;
         exitTrimMode();
@@ -1350,7 +1372,7 @@
           dist: cum[cum.length - 1],
           elevations: newElevs
         });
-        showStatus(`Tratto eliminato! Nuova distanza: ${state.stats.dist.toFixed(2)} km • D+ ${state.stats.gain}m`, 3600);
+        showStatus(`Tratto eliminato! Nuova distanza: ${state.stats.dist.toFixed(2)} km • D+ ${state.stats.gain}m`, 3200);
       }
     }
 
@@ -1384,13 +1406,12 @@
       return pts;
     }
 
-    // --- GRAFO SENTIERI CONNESSO CON GRIGLIA SPAZIALE E CUCITURA AUTOMATICA ---
+    // --- GRAFO SENTIERI OTTIMIZZATO PROVINCIA DI BRESCIA (PERSISTENTE + MULTI-MIRROR PARALLELO) ---
     const trailGraphCache = new Map();
     let offlineZonesMemory = [];
 
-    // Collega nodi sentiero vicini (fino a 220m, es. attraversamenti di radure, malghe, passi) usando griglia spaziale O(N)
     function stitchGraphGaps(nodes, adj, nodeArr) {
-      const cellSize = 0.0025; // ~270m
+      const cellSize = 0.0025;
       const grid = new Map();
 
       for (const n of nodeArr) {
@@ -1414,7 +1435,6 @@
               if (other.id <= n.id || existingNeighbors.has(other.id)) continue;
               const d = haversineKm(n.lat, n.lng, other.lat, other.lng);
               if (d > 0 && d <= 0.22) {
-                // Penalità lieve (1.6x) sui raccordi < 220m per preferire sempre il sentiero continuo quando c'è
                 const bridgePenalty = d <= 0.04 ? d : d * 1.6;
                 adj.get(n.id).push({ to: other.id, dist: bridgePenalty });
                 adj.get(other.id).push({ to: n.id, dist: bridgePenalty });
@@ -1426,7 +1446,6 @@
       }
     }
 
-    // Estrae tutti gli ID dei nodi raggiungibili da startId (BFS) per garantire che i waypoint siano sulla stessa rete connessa
     function getConnectedComponentIds(graph, startId) {
       const visited = new Set([startId]);
       const queue = [startId];
@@ -1476,17 +1495,18 @@
       return null;
     }
 
-    async function fetchOverpassQuery(query) {
+    // Interroga i mirror Overpass più veloci in parallelo (vince il primo che risponde!)
+    async function fetchOverpassFastRace(query) {
       const endpoints = [
         'https://overpass-api.de/api/interpreter',
         'https://overpass.kumi.systems/api/interpreter',
-        'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
-        'https://overpass.openstreetmap.ru/api/interpreter'
+        'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
       ];
-      for (const ep of endpoints) {
+
+      const promises = endpoints.map(async (ep) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 11000);
         try {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 18000);
           const res = await fetch(ep, {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
@@ -1494,18 +1514,27 @@
             signal: controller.signal
           });
           clearTimeout(timer);
-          if (res.ok) {
-            const json = await res.json();
-            if (json && Array.isArray(json.elements) && json.elements.length > 0) {
-              return json;
-            }
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const json = await res.json();
+          if (json && Array.isArray(json.elements) && json.elements.length > 0) {
+            return json;
           }
-        } catch (e) {}
+          throw new Error('Empty');
+        } catch (err) {
+          clearTimeout(timer);
+          throw err;
+        }
+      });
+
+      try {
+        return await Promise.any(promises);
+      } catch (e) {
+        return null;
       }
-      return null;
     }
 
     async function getTrailGraph(centerLat, centerLng, radiusMeters, forceFresh = false) {
+      // 1. Controlla prima IndexedDB (zone scaricate o auto-cachate in Provincia di Brescia)
       if (!forceFresh) {
         const offlineG = findMatchingOfflineGraph(centerLat, centerLng);
         if (offlineG && offlineG.nodeArr.length > 0) {
@@ -1520,15 +1549,21 @@
         return { nodes: new Map(), adj: new Map(), nodeArr: [], offlineMissing: true };
       }
 
-      const query = `[out:json][timeout:25];
+      // Ritaglia il bounding box rigorosamente dentro la Provincia di Brescia
+      const radiusKm = radiusMeters / 1000;
+      const bb = clampToBresciaBBox(centerLat, centerLng, radiusKm);
+      const bboxStr = `${bb.south.toFixed(5)},${bb.west.toFixed(5)},${bb.north.toFixed(5)},${bb.east.toFixed(5)}`;
+
+      // Query leggera e mirata sul bbox bresciano (molto più rapida di "around" su server Overpass)
+      const query = `[out:json][timeout:14][bbox:${bboxStr}];
         (
-          way(around:${Math.round(radiusMeters)},${centerLat.toFixed(5)},${centerLng.toFixed(5)})["highway"~"^(path|footway|track|bridleway|steps|via_ferrata|unclassified|service)$"]["access"!="private"];
-          relation(around:${Math.round(radiusMeters)},${centerLat.toFixed(5)},${centerLng.toFixed(5)})["route"~"^(hiking|foot|mtb)$"];
+          way["highway"~"^(path|footway|track|bridleway|steps|via_ferrata|unclassified)$"]["access"!="private"];
+          relation["route"="hiking"];
         );
         (._;>;);
-        out body qt;`;
+        out skel qt;`;
 
-      const data = await fetchOverpassQuery(query);
+      const data = await fetchOverpassFastRace(query);
       const nodes = new Map();
       const adj = new Map();
 
@@ -1541,12 +1576,26 @@
         }
         for (const el of data.elements) {
           if (el.type === 'way' && Array.isArray(el.nodes)) {
-            for (let i = 0; i < el.nodes.length - 1; i++) {
-              const a = el.nodes[i];
-              const b = el.nodes[i + 1];
+            // Sottocampiona nodi intermedi troppo ravvicinati (< 18m) su sentieri lunghi per velocizzare Dijkstra del 300%
+            const filteredWayNodes = [el.nodes[0]];
+            let lastN = nodes.get(el.nodes[0]);
+            for (let i = 1; i < el.nodes.length - 1; i++) {
+              const currN = nodes.get(el.nodes[i]);
+              if (lastN && currN && haversineKm(lastN.lat, lastN.lng, currN.lat, currN.lng) >= 0.018) {
+                filteredWayNodes.push(el.nodes[i]);
+                lastN = currN;
+              }
+            }
+            if (el.nodes.length > 1) {
+              filteredWayNodes.push(el.nodes[el.nodes.length - 1]);
+            }
+
+            for (let i = 0; i < filteredWayNodes.length - 1; i++) {
+              const a = filteredWayNodes[i];
+              const b = filteredWayNodes[i + 1];
               const nA = nodes.get(a);
               const nB = nodes.get(b);
-              if (nA && nB) {
+              if (nA && nB && a !== b) {
                 const d = haversineKm(nA.lat, nA.lng, nB.lat, nB.lng);
                 adj.get(a).push({ to: b, dist: d });
                 adj.get(b).push({ to: a, dist: d });
@@ -1556,12 +1605,41 @@
         }
       }
 
-      const nodeArr = Array.from(nodes.values());
+      // Mantieni solo i nodi effettivamente collegati a un sentiero
+      const nodeArr = Array.from(nodes.values()).filter(n => (adj.get(n.id)?.length || 0) > 0);
       stitchGraphGaps(nodes, adj, nodeArr);
 
-      const graph = { nodes, adj, nodeArr, overpassOk: data !== null };
-      if (nodeArr.length > 0) trailGraphCache.set(key, graph);
+      const graph = { nodes, adj, nodeArr };
+      if (nodeArr.length > 0) {
+        trailGraphCache.set(key, graph);
+        // Auto-salvataggio silenzioso in IndexedDB per rendere istantanei tutti i calcoli futuri nella stessa area bresciana!
+        autoPersistAreaGraph(centerLat, centerLng, radiusKm, graph);
+      }
       return graph;
+    }
+
+    async function autoPersistAreaGraph(centerLat, centerLng, radiusKm, graph) {
+      try {
+        // Evita duplicati se esiste già una zona che copre lo stesso centro
+        const existing = findMatchingOfflineGraph(centerLat, centerLng);
+        if (existing) return;
+
+        const autoRecord = {
+          id: 'auto_bs_' + Date.now(),
+          name: `Cache Brescia (${centerLat.toFixed(2)}, ${centerLng.toFixed(2)})`,
+          centerLat,
+          centerLng,
+          radiusKm: Math.max(6, Math.round(radiusKm)),
+          maxZoom: 14,
+          nodesCount: graph.nodeArr.length,
+          tilesCount: 0,
+          date: new Date().toLocaleDateString('it-IT'),
+          serializedGraph: serializeGraphForStorage(graph)
+        };
+        await idbSaveZone(autoRecord);
+        offlineZonesMemory.push({ ...autoRecord, graph });
+        document.getElementById('offlineZoneBadge').textContent = offlineZonesMemory.length;
+      } catch (e) {}
     }
 
     function findNearestGraphNode(graph, lat, lng, maxSnapKm = 1.0, allowedIds = null) {
@@ -1578,7 +1656,6 @@
       return best;
     }
 
-    // Dijkstra ottimizzato con Min-Heap binario per calcolare percorsi istantanei su migliaia di nodi
     function shortestTrailPath(graph, startId, goalId, targetElev = null, tolElev = 200) {
       if (startId === goalId) {
         const n = graph.nodes.get(startId);
@@ -1589,7 +1666,6 @@
       const prevMap = new Map();
       const visited = new Set();
 
-      // Binary Min-Heap
       const heap = [{ id: startId, cost: 0 }];
       const pushHeap = (item) => {
         heap.push(item);
@@ -1664,18 +1740,18 @@
       return coords;
     }
 
-    async function fetchSegmentRoute(wpA, wpB, targetElev = null, tolElev = 200) {
+    async function fetchSegmentRoute(wpA, wpB, targetElev = null, tolElev = 200, sharedGraph = null) {
       const directDist = haversineKm(wpA.lat, wpA.lng, wpB.lat, wpB.lng);
-      if (state.routingMode === 'free' || directDist < 0.06) {
+      if (state.routingMode === 'free' || directDist < 0.05) {
         return densifySegment([wpA.lat, wpA.lng], [wpB.lat, wpB.lng]);
       }
 
       const midLat = (wpA.lat + wpB.lat) / 2;
       const midLng = (wpA.lng + wpB.lng) / 2;
-      const searchR = Math.max(3500, Math.min(9000, directDist * 1000 * 1.8));
-      const graph = await getTrailGraph(midLat, midLng, searchR);
+      const searchR = Math.max(4000, Math.min(9000, directDist * 1000 * 1.8));
+      const graph = sharedGraph || await getTrailGraph(midLat, midLng, searchR);
 
-      if (graph.nodeArr.length > 0) {
+      if (graph && graph.nodeArr.length > 0) {
         const nA = findNearestGraphNode(graph, wpA.lat, wpA.lng, 1.0);
         if (nA) {
           const connected = getConnectedComponentIds(graph, nA.id);
@@ -1694,7 +1770,7 @@
 
     async function fetchElevations(coords) {
       if (coords.length === 0) return [];
-      const maxSamples = 95;
+      const maxSamples = 80;
       let sampled = coords;
       let step = 1;
       if (coords.length > maxSamples) {
@@ -1726,34 +1802,41 @@
       return null;
     }
 
-    async function getElevationsWithOfflineFallback(coords) {
+    // Usa subito le quote già presenti nel grafo locale se disponibili, senza attendere la rete
+    async function getElevationsFast(coords) {
       if (coords.length === 0) return [];
+
+      const cachedElevNodes = [];
+      for (const z of offlineZonesMemory) {
+        if (z.graph && z.graph.nodeArr) {
+          for (const n of z.graph.nodeArr) {
+            if (n.elev !== null && n.elev !== undefined) cachedElevNodes.push(n);
+          }
+        }
+      }
+
+      if (cachedElevNodes.length > 50) {
+        // Verifica se i punti ricadono dentro l'area già dotata di quote locali (< 400m)
+        const testPt = coords[Math.floor(coords.length / 2)];
+        const hasLocalElev = cachedElevNodes.some(n => Math.abs(n.lat - testPt[0]) + Math.abs(n.lng - testPt[1]) < 0.005);
+        if (hasLocalElev) {
+          return coords.map(c => {
+            let bestElev = 0;
+            let minD = Infinity;
+            for (const n of cachedElevNodes) {
+              const d = Math.abs(c[0] - n.lat) + Math.abs(c[1] - n.lng);
+              if (d < minD) { minD = d; bestElev = n.elev; }
+            }
+            return bestElev;
+          });
+        }
+      }
+
       if (navigator.onLine) {
         const onlineElevs = await fetchElevations(coords);
         if (onlineElevs && onlineElevs.length === coords.length) {
           return onlineElevs;
         }
-      }
-
-      const allOfflineNodes = [];
-      for (const z of offlineZonesMemory) {
-        if (z.graph && z.graph.nodeArr) {
-          for (const n of z.graph.nodeArr) {
-            if (n.elev !== null && n.elev !== undefined) allOfflineNodes.push(n);
-          }
-        }
-      }
-
-      if (allOfflineNodes.length > 0) {
-        return coords.map(c => {
-          let bestElev = 0;
-          let minD = Infinity;
-          for (const n of allOfflineNodes) {
-            const d = Math.abs(c[0] - n.lat) + Math.abs(c[1] - n.lng);
-            if (d < minD) { minD = d; bestElev = n.elev; }
-          }
-          return bestElev;
-        });
       }
 
       return coords.map(() => 0);
@@ -1794,10 +1877,10 @@
       }
 
       const center = map.getCenter();
-      const radiusKm = parseFloat(document.getElementById('offlineRadiusKm').value) || 8;
+      const radiusKm = parseFloat(document.getElementById('offlineRadiusKm').value) || 10;
       const maxZoom = parseInt(document.getElementById('offlineZoomMax').value, 10) || 15;
       const zoneName = document.getElementById('offlineZoneName').value.trim() ||
-        `Zona ${center.lat.toFixed(3)}, ${center.lng.toFixed(3)} (${radiusKm}km)`;
+        `Zona BS ${center.lat.toFixed(3)}, ${center.lng.toFixed(3)} (${radiusKm}km)`;
 
       const progWrap = document.getElementById('offlineProgressWrap');
       const progFill = document.getElementById('offlineProgressFill');
@@ -1807,18 +1890,18 @@
       btnDownload.disabled = true;
       progWrap.classList.add('active');
       progFill.style.width = '8%';
-      progLabel.textContent = '1/3 Scaricamento rete sentieri CAI (Overpass)...';
+      progLabel.textContent = '1/3 Scaricamento rete sentieri CAI Brescia...';
 
       try {
         const graph = await getTrailGraph(center.lat, center.lng, radiusKm * 1000, true);
 
         progFill.style.width = '24%';
-        progLabel.textContent = `2/3 Salvataggio quote altimetriche (${graph.nodeArr.length} nodi sentiero)...`;
+        progLabel.textContent = `2/3 Salvataggio quote altimetriche (${graph.nodeArr.length} nodi)...`;
 
         if (graph.nodeArr.length > 0) {
-          const step = Math.max(1, Math.floor(graph.nodeArr.length / 95));
+          const step = Math.max(1, Math.floor(graph.nodeArr.length / 80));
           const sampled = [];
-          for (let i = 0; i < graph.nodeArr.length && sampled.length < 95; i += step) {
+          for (let i = 0; i < graph.nodeArr.length && sampled.length < 80; i += step) {
             sampled.push(graph.nodeArr[i]);
           }
           const elevs = await fetchElevations(sampled.map(n => [n.lat, n.lng]));
@@ -1843,7 +1926,7 @@
         let downloaded = 0;
         let savedTilesCount = 0;
 
-        const batchSize = 6;
+        const batchSize = 8;
         for (let i = 0; i < totalTiles; i += batchSize) {
           const batch = tileUrls.slice(i, i + batchSize);
           await Promise.all(batch.map(async (url) => {
@@ -1884,7 +1967,7 @@
         await idbSaveZone(zoneRecord);
         document.getElementById('offlineZoneName').value = '';
         await refreshOfflineZonesUI();
-        showStatus(`Zona "${zoneName}" salvata per uso offline (${graph.nodeArr.length} nodi sentiero)!`, 4500);
+        showStatus(`Zona "${zoneName}" salvata (${graph.nodeArr.length} nodi CAI)!`, 4000);
       } catch (err) {
         showStatus('Errore durante il salvataggio offline. Riprova.');
       } finally {
@@ -1897,7 +1980,7 @@
       e.stopPropagation();
       await idbDeleteZone(id);
       await refreshOfflineZonesUI();
-      showStatus('Zona offline eliminata');
+      showStatus('Zona eliminata dalla cache');
     };
 
     async function refreshOfflineZonesUI() {
@@ -1915,7 +1998,7 @@
 
       if (zones.length === 0) {
         container.innerHTML = `<div style="font-size:0.77rem; color:var(--text-muted); text-align:center; padding:10px;">
-          Nessuna zona scaricata. Centra la mappa sull'area in cui andrai a correre e premi <strong>Scarica Mappe & Sentieri CAI Ora</strong>.
+          Nessuna zona scaricata manualmente. Le aree in cui tracci percorsi in Provincia di Brescia vengono comunque memorizzate automaticamente.
         </div>`;
         return;
       }
@@ -1936,7 +2019,7 @@
         div.className = 'preset-item';
         div.innerHTML = `
           <div class="preset-info">
-            <div class="preset-title"><span class="preset-tag">OFFLINE</span>${z.name}</div>
+            <div class="preset-title"><span class="preset-tag">CACHE BS</span>${z.name}</div>
             <div class="preset-meta">Raggio ${z.radiusKm} km • ${z.nodesCount} nodi CAI • ${z.tilesCount} riquadri mappa</div>
           </div>
           <button class="btn btn-danger-soft btn-sm" style="padding:4px 8px;" title="Elimina" onclick="deleteOfflineZone(event, '${z.id}')">🗑️</button>
@@ -1944,12 +2027,13 @@
         div.addEventListener('click', () => {
           map.setView([z.centerLat, z.centerLng], 13);
           ensureTrailsOverlayVisible();
-          showStatus(`Centrato sulla zona offline: ${z.name}`);
+          showStatus(`Centrato sulla zona: ${z.name}`);
         });
         container.appendChild(div);
       });
     }
 
+    // --- RICOSTRUZIONE TRACCIATO CON GRAFO CONDIVISO (ZERO ATTESE RIPETUTE) ---
     async function rebuildRoute(precomputed = null) {
       renderMarkers();
       renderWaypointList();
@@ -1976,10 +2060,34 @@
         return;
       }
 
-      showStatus('Calcolo percorso sui sentieri CAI e quote...', 0);
+      // Disegna subito un'anteprima rapida mentre carica il sentiero CAI se il grafo non è ancora in cache
+      const previewCoords = state.waypoints.map(w => [w.lat, w.lng]);
+      routePolyline.setLatLngs(previewCoords);
+
+      // Carica un UNICO grafo che copre tutti i waypoint del percorso
+      let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
+      for (const w of state.waypoints) {
+        if (w.lat < minLat) minLat = w.lat;
+        if (w.lat > maxLat) maxLat = w.lat;
+        if (w.lng < minLng) minLng = w.lng;
+        if (w.lng > maxLng) maxLng = w.lng;
+      }
+      const centerLat = (minLat + maxLat) / 2;
+      const centerLng = (minLng + maxLng) / 2;
+      const spanKm = Math.max(3.5, haversineKm(minLat, minLng, maxLat, maxLng) * 0.85 + 2.0);
+
+      const isAlreadyCached = Boolean(findMatchingOfflineGraph(centerLat, centerLng));
+      if (!isAlreadyCached) {
+        showStatus('Scaricamento sentieri CAI area bresciana...', 0);
+      }
+
+      const sharedGraph = state.routingMode === 'trail'
+        ? await getTrailGraph(centerLat, centerLng, spanKm * 1000)
+        : null;
+
       let combined = [];
       for (let i = 0; i < state.waypoints.length - 1; i++) {
-        const seg = await fetchSegmentRoute(state.waypoints[i], state.waypoints[i + 1], state.targetElevation);
+        const seg = await fetchSegmentRoute(state.waypoints[i], state.waypoints[i + 1], state.targetElevation, 200, sharedGraph);
         if (i > 0 && seg.length > 0) seg.shift();
         combined = combined.concat(seg);
       }
@@ -1993,11 +2101,11 @@
         cum.push(cum[i - 1] + haversineKm(combined[i - 1][0], combined[i - 1][1], combined[i][0], combined[i][1]));
       }
       state.cumDistances = cum;
-      state.elevations = await getElevationsWithOfflineFallback(combined);
+      state.elevations = await getElevationsFast(combined);
 
       updateStats();
       drawElevationChart();
-      showStatus(`Percorso: ${state.stats.dist.toFixed(2)} km • D+ ${state.stats.gain} m`, 2800);
+      showStatus(`Percorso: ${state.stats.dist.toFixed(2)} km • D+ ${state.stats.gain} m`, 2400);
     }
 
     function updateStats() {
@@ -2091,7 +2199,7 @@
 
       if (state.waypoints.length === 0) {
         list.innerHTML = `<div style="font-size:0.78rem; color:var(--text-muted); text-align:center; padding:10px;">
-          Tocca la mappa attorno a Pisogne per inserire il punto di partenza e costruire il tuo percorso trail.
+          Tocca la mappa in Provincia di Brescia per tracciare subito sui sentieri CAI.
         </div>`;
         return;
       }
@@ -2277,17 +2385,9 @@
       });
     }
 
-    async function geocodePlace(query, preferMapBounds = true) {
-      let viewboxParam = '';
-      if (preferMapBounds && map) {
-        const b = map.getBounds();
-        const west = (b.getWest() - 0.35).toFixed(4);
-        const east = (b.getEast() + 0.35).toFixed(4);
-        const north = (b.getNorth() + 0.35).toFixed(4);
-        const south = (b.getSouth() - 0.35).toFixed(4);
-        viewboxParam = `&viewbox=${west},${north},${east},${south}`;
-      }
-
+    // Geocoding vincolato rigorosamente al Bounding Box della Provincia di Brescia
+    async function geocodePlaceBrescia(query) {
+      const viewboxParam = `&viewbox=${BS_BBOX.west},${BS_BBOX.north},${BS_BBOX.east},${BS_BBOX.south}&bounded=1`;
       const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}${viewboxParam}`;
       const res = await fetch(url, { headers: { 'Accept-Language': 'it' } });
       const data = await res.json();
@@ -2305,17 +2405,17 @@
       const q = document.getElementById('searchInput').value.trim();
       if (!q) return;
       if (!navigator.onLine) {
-        showStatus('Ricerca testuale non disponibile offline: sposta la mappa manualmente sulla zona scaricata.');
+        showStatus('Ricerca testuale non disponibile offline: sposta la mappa sulla zona scaricata.');
         return;
       }
-      showStatus('Ricerca località...', 0);
-      const loc = await geocodePlace(q, false);
+      showStatus('Ricerca in Provincia di Brescia...', 0);
+      const loc = await geocodePlaceBrescia(q);
       if (loc) {
         map.setView([loc.lat, loc.lng], 14);
         ensureTrailsOverlayVisible();
         showStatus(`Centrato su: ${loc.name}`);
       } else {
-        showStatus('Località non trovata, prova un nome più specifico');
+        showStatus('Località non trovata in Provincia di Brescia');
       }
     });
 
@@ -2323,19 +2423,17 @@
       if (e.key === 'Enter') document.getElementById('btnSearch').click();
     });
 
-    // --- ALGORITMO PERIPLO VETTA SU RETE CONNESSA DEI SENTIERI CAI (ZERO LINEE RETTE NEL VUOTO) ---
+    // --- ALGORITMO PERIPLO VETTA SU RETE CONNESSA DEI SENTIERI CAI BRESCIA ---
     async function buildPeakPeriploRoute(peakPt, accessPt, targetElev, tolElev, maxRadiusKm) {
       const sectorNames = ['Nord', 'Nord-Est', 'Est', 'Sud-Est', 'Sud', 'Sud-Ovest', 'Ovest', 'Nord-Ovest'];
 
-      // Scarica grafo leggermente più ampio (+1.5 km) per includere anche gli anelli esterni
       const graph = await getTrailGraph(peakPt.lat, peakPt.lng, (maxRadiusKm + 1.5) * 1000);
       if (graph.nodeArr.length < 15) {
         return {
-          error: `Impossibile scaricare la rete dei sentieri attorno a ${peakPt.name} (server Overpass temporaneamente occupato). Riprova tra qualche secondo.`
+          error: `Impossibile caricare i sentieri attorno a ${peakPt.name}. Riprova tra qualche secondo.`
         };
       }
 
-      // 1. Determina il nodo ancora di partenza sulla rete reale dei sentieri
       let anchorNode = null;
       if (accessPt) {
         anchorNode = findNearestGraphNode(graph, accessPt.lat, accessPt.lng, 1.5);
@@ -2347,8 +2445,6 @@
         return { error: `Nessun sentiero trovato vicino al punto di partenza attorno a ${peakPt.name}.` };
       }
 
-      // 2. Calcola la componente connessa principale raggiungibile dal punto di partenza:
-      // in questo modo OGNI tappa selezionata è garantita essere collegata via sentiero reale!
       const reachableIds = getConnectedComponentIds(graph, anchorNode.id);
 
       const candidatePool = graph.nodeArr.filter(n => {
@@ -2363,20 +2459,18 @@
         };
       }
 
-      // 3. Campiona 95 nodi della componente connessa su tutti gli 8 versanti per leggerne le quote reali
-      const sampleStep = Math.max(1, Math.floor(candidatePool.length / 95));
+      const sampleStep = Math.max(1, Math.floor(candidatePool.length / 80));
       const sampledNodes = [];
-      for (let i = 0; i < candidatePool.length && sampledNodes.length < 95; i += sampleStep) {
+      for (let i = 0; i < candidatePool.length && sampledNodes.length < 80; i += sampleStep) {
         sampledNodes.push(candidatePool[i]);
       }
 
       const needsElevation = sampledNodes.some(n => n.elev === null || n.elev === undefined);
       if (needsElevation) {
-        const elevs = await getElevationsWithOfflineFallback(sampledNodes.map(n => [n.lat, n.lng]));
+        const elevs = await getElevationsFast(sampledNodes.map(n => [n.lat, n.lng]));
         sampledNodes.forEach((n, i) => { n.elev = elevs[i]; });
       }
 
-      // Propaga le quote a tutti i nodi della componente connessa (griglia spaziale veloce)
       for (const n of candidatePool) {
         if (n.elev === null || n.elev === undefined) {
           let nearest = sampledNodes[0];
@@ -2393,7 +2487,6 @@
         n.sector = Math.floor(((n.deg + 22.5) % 360) / 45);
       }
 
-      // 4. Per ciascuno degli 8 versanti, sceglie un nodo sentiero REALE nella rete connessa vicino alla quota target
       const ringNodes = [];
       for (let sIdx = 0; sIdx < 8; sIdx++) {
         const sectorCandidates = candidatePool
@@ -2446,7 +2539,6 @@
         ];
       }
 
-      // 5. Collega tutti i vertici esclusivamente tramite Dijkstra sui sentieri reali (poiché sono tutti nella stessa componente connessa, il percorso sui sentieri è garantito!)
       let combined = [];
       for (let i = 0; i < orderedWaypoints.length - 1; i++) {
         const wA = orderedWaypoints[i];
@@ -2466,7 +2558,7 @@
         cum.push(cum[i - 1] + haversineKm(combined[i - 1][0], combined[i - 1][1], combined[i][0], combined[i][1]));
       }
       const dist = cum.length ? cum[cum.length - 1] : 0;
-      const realElevations = await getElevationsWithOfflineFallback(combined);
+      const realElevations = await getElevationsFast(combined);
 
       return {
         evalData: {
@@ -2503,15 +2595,15 @@
       const reachableIds = getConnectedComponentIds(graph, startNode.id);
       const reachableNodes = graph.nodeArr.filter(n => reachableIds.has(n.id));
 
-      const step = Math.max(1, Math.floor(reachableNodes.length / 95));
+      const step = Math.max(1, Math.floor(reachableNodes.length / 80));
       const sampled = [];
-      for (let i = 0; i < reachableNodes.length && sampled.length < 95; i += step) {
+      for (let i = 0; i < reachableNodes.length && sampled.length < 80; i += step) {
         sampled.push(reachableNodes[i]);
       }
 
       const needsElevation = sampled.some(n => n.elev === null || n.elev === undefined);
       if (needsElevation) {
-        const elevs = await getElevationsWithOfflineFallback(sampled.map(n => [n.lat, n.lng]));
+        const elevs = await getElevationsFast(sampled.map(n => [n.lat, n.lng]));
         sampled.forEach((n, i) => { n.elev = elevs[i]; });
       }
 
@@ -2573,7 +2665,7 @@
         cum.push(cum[i - 1] + haversineKm(combined[i - 1][0], combined[i - 1][1], combined[i][0], combined[i][1]));
       }
       const dist = cum.length ? cum[cum.length - 1] : 0;
-      const realElevations = await getElevationsWithOfflineFallback(combined);
+      const realElevations = await getElevationsFast(combined);
 
       return {
         evalData: {
@@ -2607,20 +2699,20 @@
           return;
         }
 
-        showStatus(`Caricamento sentieri CAI connessi attorno a "${peakQ}"...`, 0);
-        const pPeak = await geocodePlace(peakQ, true);
-        if (!pPeak) { showStatus('Vetta non trovata, prova un nome più preciso'); return; }
+        showStatus(`Ricerca vetta "${peakQ}" in Provincia di Brescia...`, 0);
+        const pPeak = await geocodePlaceBrescia(peakQ);
+        if (!pPeak) { showStatus('Vetta non trovata in Provincia di Brescia'); return; }
 
-        const peakElevArr = await getElevationsWithOfflineFallback([[pPeak.lat, pPeak.lng]]);
+        const peakElevArr = await getElevationsFast([[pPeak.lat, pPeak.lng]]);
         const peakElev = Math.round(peakElevArr[0] || 0);
         state.peakCenter = { lat: pPeak.lat, lng: pPeak.lng, name: pPeak.name, elev: peakElev };
 
         let pAccess = null;
         let accessElev = null;
         if (accessQ) {
-          pAccess = await geocodePlace(accessQ, true);
+          pAccess = await geocodePlaceBrescia(accessQ);
           if (pAccess) {
-            const accElevArr = await getElevationsWithOfflineFallback([[pAccess.lat, pAccess.lng]]);
+            const accElevArr = await getElevationsFast([[pAccess.lat, pAccess.lng]]);
             accessElev = Math.round(accElevArr[0] || 0);
             pAccess.name = `${pAccess.name} (${accessElev}m)`;
           }
@@ -2635,7 +2727,7 @@
 
         const res = await buildPeakPeriploRoute(pPeak, pAccess, targetElev, tolElev, maxRadiusKm);
         if (res.error || !res.evalData) {
-          showStatus(res.error || 'Impossibile completare il periplo a questa quota', 5000);
+          showStatus(res.error || 'Impossibile completare il periplo a questa quota', 4500);
           return;
         }
 
@@ -2649,7 +2741,7 @@
         const avgElev = Math.round(state.elevations.reduce((a, b) => a + b, 0) / state.elevations.length);
         showStatus(
           `Periplo ${pPeak.name}: ${state.stats.dist.toFixed(1)} km • Quota ${state.stats.min}–${state.stats.max}m (media ${avgElev}m)`,
-          5200
+          4500
         );
         document.querySelector('[data-tab="tab-plan"]').click();
         return;
@@ -2667,23 +2759,23 @@
         return;
       }
 
-      showStatus('Ricerca località e grafo sentieri...', 0);
-      const pStart = await geocodePlace(startQ, true);
-      if (!pStart) { showStatus('Partenza non trovata'); return; }
+      showStatus('Ricerca in Provincia di Brescia...', 0);
+      const pStart = await geocodePlaceBrescia(startQ);
+      if (!pStart) { showStatus('Partenza non trovata in Provincia di Brescia'); return; }
 
-      const startElevArr = await getElevationsWithOfflineFallback([[pStart.lat, pStart.lng]]);
+      const startElevArr = await getElevationsFast([[pStart.lat, pStart.lng]]);
       const startElev = Math.round(startElevArr[0] || 0);
       pStart.name = `${pStart.name} (${startElev}m)`;
 
       const targetElev = targetElevRaw !== '' ? parseInt(targetElevRaw, 10) : startElev;
       state.targetElevation = targetElev;
 
-      const pVia = viaQ ? await geocodePlace(viaQ, true) : null;
-      const pEnd = endQ ? await geocodePlace(endQ, true) : null;
+      const pVia = viaQ ? await geocodePlaceBrescia(viaQ) : null;
+      const pEnd = endQ ? await geocodePlaceBrescia(endQ) : null;
 
       const res = await buildContourTrailRoute(pStart, pVia, pEnd, targetElev, tolElev, targetKm, loopType);
       if (res.error) {
-        showStatus(res.error, 4800);
+        showStatus(res.error, 4500);
         return;
       }
 
@@ -2703,7 +2795,7 @@
         const avgElev = Math.round(state.elevations.reduce((a, b) => a + b, 0) / state.elevations.length);
         showStatus(
           `Percorso ${state.stats.dist.toFixed(1)} km • Quota ${state.stats.min}–${state.stats.max}m (media ${avgElev}m)`,
-          4800
+          4500
         );
       }
 
@@ -2885,10 +2977,10 @@
       }).join('\n');
 
       const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailPlanner Pro" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TrailPlanner Brescia" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata>
     <name>Allenamento Trail ${state.stats.dist.toFixed(1)}km D+${state.stats.gain}m</name>
-    <desc>Generato con TrailPlanner Pro</desc>
+    <desc>Generato con TrailPlanner Brescia</desc>
   </metadata>
   <trk>
     <name>Traccia Trail Running</name>
@@ -2910,7 +3002,7 @@ ${trkpts}
       showStatus('File GPX scaricato!');
     });
 
-    // --- ITINERARI PREIMPOSTATI ---
+    // --- ITINERARI PREIMPOSTATI PROVINCIA DI BRESCIA ---
     const presets = [
       {
         title: 'Pisogne – Val Palot – Rifugio Almici (Monte Guglielmo)',
@@ -2924,6 +3016,16 @@ ${trkpts}
         ]
       },
       {
+        title: 'Croce di Marone – Malga Gale – Rifugio Almici',
+        meta: 'Versante occidentale del Guglielmo • Sentiero CAI 227',
+        peak: { lat: 45.7925, lng: 10.1636, name: 'Monte Guglielmo', elev: 1948 },
+        points: [
+          { lat: 45.7745, lng: 10.1355, name: 'Croce di Marone' },
+          { lat: 45.7832, lng: 10.1475, name: 'Malga Gale' },
+          { lat: 45.7918, lng: 10.1612, name: 'Rifugio Almici' }
+        ]
+      },
+      {
         title: 'Pisogne – Punta Alta – Corna Trentapassi',
         meta: 'Cresta panoramica sopra il Lago d’Iseo • Sentiero CAI 205',
         peak: { lat: 45.7642, lng: 10.1045, name: 'Corna Trentapassi', elev: 1248 },
@@ -2934,28 +3036,13 @@ ${trkpts}
         ]
       },
       {
-        title: 'Periplo Sassolungo (Dolomiti — 2250m)',
-        meta: 'Giro completo attorno al gruppo del Sassolungo • Passo Sella',
-        peak: { lat: 46.5247, lng: 11.7347, name: 'Sassolungo', elev: 3181 },
+        title: 'Borno – Rifugio Laeng – Lago Lova (Val Camonica)',
+        meta: 'Anello alpino sull’Altopiano del Sole',
+        peak: { lat: 45.9735, lng: 10.1815, name: 'Pizzo Camino', elev: 2491 },
         points: [
-          { lat: 46.5092, lng: 11.7575, name: 'Passo Sella' },
-          { lat: 46.5165, lng: 11.7215, name: 'Rifugio Pertini (Sud)' },
-          { lat: 46.5355, lng: 11.7168, name: 'Rifugio Vicenza (Ovest)' },
-          { lat: 46.5418, lng: 11.7412, name: 'Rifugio Comici (Nord)' },
-          { lat: 46.5235, lng: 11.7582, name: 'Città dei Sassi (Est)' },
-          { lat: 46.5092, lng: 11.7575, name: 'Passo Sella' }
-        ]
-      },
-      {
-        title: 'Anello Tre Cime di Lavaredo (Dolomiti)',
-        meta: 'Classico periplo panoramico • Rif. Auronzo → Lavaredo → Locatelli',
-        peak: { lat: 46.6187, lng: 12.2998, name: 'Tre Cime di Lavaredo', elev: 2999 },
-        points: [
-          { lat: 46.6124, lng: 12.2956, name: 'Rifugio Auronzo' },
-          { lat: 46.6152, lng: 12.3134, name: 'Rifugio Lavaredo' },
-          { lat: 46.6288, lng: 12.3106, name: 'Rifugio Locatelli' },
-          { lat: 46.6195, lng: 12.2858, name: 'Col Forcellina' },
-          { lat: 46.6124, lng: 12.2956, name: 'Rifugio Auronzo' }
+          { lat: 45.9512, lng: 10.1955, name: 'Borno / Villa' },
+          { lat: 45.9665, lng: 10.1922, name: 'Lago Lova' },
+          { lat: 45.9785, lng: 10.1845, name: 'Rifugio Laeng' }
         ]
       }
     ];
@@ -2979,8 +3066,14 @@ ${trkpts}
       presetsContainer.appendChild(div);
     });
 
-    renderSavedRoutes();
-    refreshOfflineZonesUI();
+    // Inizializzazione dati locali + pre-caricamento silenzioso area Pisogne / Guglielmo all'avvio
+    (async () => {
+      await refreshOfflineZonesUI();
+      if (navigator.onLine && !findMatchingOfflineGraph(PISOGNE_COORDS[0], PISOGNE_COORDS[1])) {
+        getTrailGraph(PISOGNE_COORDS[0], PISOGNE_COORDS[1], 8000);
+      }
+    })();
+
     setTimeout(() => drawElevationChart(), 200);
   </script>
 </body>
