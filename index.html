@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0f172a" />
-  <title>TrailPlanner Brescia — Sentieri CAI Provincia di Brescia</title>
+  <title>TrailPlanner Pro v15 — Pianificazione Allenamenti Trail Running</title>
 
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -652,7 +652,7 @@
   <header>
     <div class="brand">
       <div class="brand-icon">⛰️</div>
-      <div>TrailPlanner <span style="color:#4ade80;">BS</span></div>
+      <div>TrailPlanner <span style="color:#4ade80;">Pro</span> <span style="font-size:0.72rem; color:#94a3b8; font-weight:600;">v15</span></div>
       <span class="badge" id="netStatusBadge">Provincia di Brescia • Turbo</span>
     </div>
     <div class="header-actions">
@@ -1505,7 +1505,7 @@
 
       const promises = endpoints.map(async (ep) => {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 11000);
+        const timer = setTimeout(() => controller.abort(), 16000);
         try {
           const res = await fetch(ep, {
             method: 'POST',
@@ -1554,14 +1554,8 @@
       const bb = clampToBresciaBBox(centerLat, centerLng, radiusKm);
       const bboxStr = `${bb.south.toFixed(5)},${bb.west.toFixed(5)},${bb.north.toFixed(5)},${bb.east.toFixed(5)}`;
 
-      // Query leggera e mirata sul bbox bresciano (molto più rapida di "around" su server Overpass)
-      const query = `[out:json][timeout:14][bbox:${bboxStr}];
-        (
-          way["highway"~"^(path|footway|track|bridleway|steps|via_ferrata|unclassified)$"]["access"!="private"];
-          relation["route"="hiking"];
-        );
-        (._;>;);
-        out skel qt;`;
+      // Query Overpass standard ad alta velocità (out geom evita errori 400 e restituisce subito le coordinate)
+      const query = `[out:json][timeout:18];way(${bboxStr})["highway"~"^(path|footway|track|bridleway|steps|via_ferrata|unclassified)$"]["access"!="private"];out geom qt;`;
 
       const data = await fetchOverpassFastRace(query);
       const nodes = new Map();
@@ -1569,26 +1563,32 @@
 
       if (data && Array.isArray(data.elements)) {
         for (const el of data.elements) {
-          if (el.type === 'node' && el.lat !== undefined && el.lon !== undefined) {
-            nodes.set(el.id, { id: el.id, lat: el.lat, lng: el.lon, elev: null });
-            adj.set(el.id, []);
-          }
-        }
-        for (const el of data.elements) {
-          if (el.type === 'way' && Array.isArray(el.nodes)) {
-            // Sottocampiona nodi intermedi troppo ravvicinati (< 18m) su sentieri lunghi per velocizzare Dijkstra del 300%
-            const filteredWayNodes = [el.nodes[0]];
-            let lastN = nodes.get(el.nodes[0]);
-            for (let i = 1; i < el.nodes.length - 1; i++) {
-              const currN = nodes.get(el.nodes[i]);
+          if (el.type === 'way' && Array.isArray(el.nodes) && Array.isArray(el.geometry)) {
+            const wayPts = [];
+            for (let i = 0; i < el.nodes.length; i++) {
+              const nid = el.nodes[i];
+              const pt = el.geometry[i];
+              if (!pt) continue;
+              if (!nodes.has(nid)) {
+                nodes.set(nid, { id: nid, lat: pt.lat, lng: pt.lon, elev: null });
+                adj.set(nid, []);
+              }
+              wayPts.push(nid);
+            }
+
+            if (wayPts.length < 2) continue;
+
+            // Sottocampiona nodi intermedi troppo ravvicinati (< 18m) mantenendo gli incroci
+            const filteredWayNodes = [wayPts[0]];
+            let lastN = nodes.get(wayPts[0]);
+            for (let i = 1; i < wayPts.length - 1; i++) {
+              const currN = nodes.get(wayPts[i]);
               if (lastN && currN && haversineKm(lastN.lat, lastN.lng, currN.lat, currN.lng) >= 0.018) {
-                filteredWayNodes.push(el.nodes[i]);
+                filteredWayNodes.push(wayPts[i]);
                 lastN = currN;
               }
             }
-            if (el.nodes.length > 1) {
-              filteredWayNodes.push(el.nodes[el.nodes.length - 1]);
-            }
+            filteredWayNodes.push(wayPts[wayPts.length - 1]);
 
             for (let i = 0; i < filteredWayNodes.length - 1; i++) {
               const a = filteredWayNodes[i];
@@ -3066,11 +3066,12 @@ ${trkpts}
       presetsContainer.appendChild(div);
     });
 
-    // Inizializzazione dati locali + pre-caricamento silenzioso area Pisogne / Guglielmo all'avvio
+    // Inizializzazione dati locali + pre-caricamento comprensorio Pisogne / Monte Guglielmo / Val Trompia all'avvio
     (async () => {
       await refreshOfflineZonesUI();
-      if (navigator.onLine && !findMatchingOfflineGraph(PISOGNE_COORDS[0], PISOGNE_COORDS[1])) {
-        getTrailGraph(PISOGNE_COORDS[0], PISOGNE_COORDS[1], 8000);
+      const GUGLIELMO_CENTER = [45.7925, 10.1450];
+      if (navigator.onLine && !findMatchingOfflineGraph(GUGLIELMO_CENTER[0], GUGLIELMO_CENTER[1])) {
+        getTrailGraph(GUGLIELMO_CENTER[0], GUGLIELMO_CENTER[1], 13000);
       }
     })();
 
