@@ -80,7 +80,7 @@
     .brand span.badge {
       font-size: 0.65rem;
       background: #1e293b;
-      color: #38bdf8;
+      color: #4ade80;
       padding: 2px 7px;
       border-radius: 999px;
       font-weight: 600;
@@ -565,7 +565,7 @@
     <div class="brand">
       <div class="brand-icon">⛰️</div>
       <div>TrailPlanner <span style="color:#4ade80;">Pro</span></div>
-      <span class="badge">OSM + Sentieri CAI</span>
+      <span class="badge">Grafo Sentieri CAI</span>
     </div>
     <div class="header-actions">
       <button class="btn btn-dark btn-sm" id="btnLocate" title="Centra sulla mia posizione GPS">📍 GPS</button>
@@ -600,7 +600,7 @@
             <span style="font-weight:500; text-transform:none;">Tocca la mappa</span>
           </div>
           <div class="mode-pills">
-            <button class="mode-pill active" data-mode="trail">🥾 Aggancia Sentieri</button>
+            <button class="mode-pill active" data-mode="trail">🥾 Sentieri CAI</button>
             <button class="mode-pill" data-mode="free">✏️ Traccia Libera</button>
           </div>
           <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:6px; margin-top:8px;">
@@ -666,17 +666,26 @@
         <div class="card">
           <div class="card-title">Genera Percorso da Indicazioni</div>
           <p style="font-size:0.77rem; color:var(--text-muted); margin-bottom:10px; line-height:1.4;">
-            Scegli se tracciare un sentiero a mezza costa oppure il <strong>periplo completo attorno a una vetta</strong> utilizzando i sentieri escursionistici reali più vicini.
+            Calcola il percorso direttamente sul <strong>grafo reale dei sentieri escursionistici OSM/CAI</strong> senza scendere sulle strade di fondovalle.
           </p>
 
           <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Modalità di generazione</label>
           <select id="dirModeType" style="margin-bottom:9px; font-weight:600;">
+            <option value="periplo" selected>🔄 Periplo di una vetta a quota prestabilita</option>
             <option value="contour">🥾 Percorso a quota / mezza costa</option>
-            <option value="periplo">🔄 Periplo di una vetta a quota prestabilita</option>
           </select>
 
+          <!-- Campi dedicati al Periplo Vetta -->
+          <div id="periploFields">
+            <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Vetta / Cima da aggirare *</label>
+            <input type="text" id="dirPeakName" placeholder="Es. Monte Gennaro, Sassolungo, Monte Pelmo..." style="margin-bottom:8px;" />
+
+            <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Punto di partenza / Rifugio di accesso (Opzionale)</label>
+            <input type="text" id="dirPeakAccess" placeholder="Vuoto = chiude l'anello direttamente sui sentieri in quota" style="margin-bottom:10px;" />
+          </div>
+
           <!-- Campi standard mezza costa -->
-          <div id="standardFields">
+          <div id="standardFields" style="display:none;">
             <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Partenza *</label>
             <input type="text" id="dirStart" placeholder="Es. Rifugio Auronzo, Passo Sella..." style="margin-bottom:8px;" />
 
@@ -687,39 +696,38 @@
             <input type="text" id="dirEnd" placeholder="Es. Rifugio Locatelli oppure vuoto" style="margin-bottom:10px;" />
           </div>
 
-          <!-- Campi dedicati al Periplo Vetta -->
-          <div id="periploFields" style="display:none;">
-            <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Vetta / Massiccio da aggirare *</label>
-            <input type="text" id="dirPeakName" placeholder="Es. Sassolungo, Monte Pelmo, Corno Grande..." style="margin-bottom:8px;" />
-
-            <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Punto di partenza / Rifugio di accesso (Opzionale)</label>
-            <input type="text" id="dirPeakAccess" placeholder="Es. Passo Sella (oppure vuoto = parte dal sentiero)" style="margin-bottom:10px;" />
-          </div>
-
           <!-- SEZIONE QUOTA TARGET & DISTANZA -->
           <div class="alt-box">
             <div class="alt-box-title">🏔️ Vincolo Altitudine & Sentieri</div>
             <div class="two-cols">
               <div>
                 <label style="font-size:0.71rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Quota prestabilita (m)</label>
-                <input type="number" id="dirTargetElev" placeholder="Es. 2200" min="0" max="4810" step="10" />
+                <input type="number" id="dirTargetElev" placeholder="Es. 1400" min="0" max="4810" step="10" />
               </div>
               <div>
                 <label style="font-size:0.71rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Tolleranza quota</label>
                 <select id="dirElevTol">
-                  <option value="80">Stretta (±80 m)</option>
-                  <option value="150" selected>Media (±150 m)</option>
-                  <option value="250">Ampia (±250 m)</option>
+                  <option value="100">Stretta (±100 m)</option>
+                  <option value="180" selected>Media (±180 m)</option>
+                  <option value="300">Ampia (±300 m)</option>
                 </select>
               </div>
             </div>
-            <div class="two-cols" style="margin-top:8px;" id="contourExtraRow">
+            <div style="margin-top:8px;" id="periploExtraRow">
+              <label style="font-size:0.71rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Distanza massima dalla vetta (raggio sentieri)</label>
+              <select id="dirPeakMaxRadius">
+                <option value="2.0">Molto stretto (entro 2 km dalla cima)</option>
+                <option value="3.5" selected>Ravvicinato (entro 3.5 km dalla cima)</option>
+                <option value="5.0">Medio (entro 5 km dalla cima)</option>
+              </select>
+            </div>
+            <div class="two-cols" style="margin-top:8px; display:none;" id="contourExtraRow">
               <div>
                 <label style="font-size:0.71rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Distanza target (km)</label>
                 <select id="dirTargetKm">
                   <option value="6">Corto (~5-7 km)</option>
-                  <option value="11">Medio (~9-13 km)</option>
-                  <option value="17.5" selected>Lungo (~15-20 km)</option>
+                  <option value="11" selected>Medio (~9-13 km)</option>
+                  <option value="17.5">Lungo (~15-20 km)</option>
                   <option value="25">Ultra (~22-28 km)</option>
                 </select>
               </div>
@@ -731,17 +739,9 @@
                 </select>
               </div>
             </div>
-            <div style="margin-top:8px; display:none;" id="periploExtraRow">
-              <label style="font-size:0.71rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Distanza dalla vetta (raggio sentieri)</label>
-              <select id="dirPeakMaxRadius">
-                <option value="2.5">Ravvicinato (entro 2.5 km • anello ~10-14 km)</option>
-                <option value="4.0" selected>Medio (entro 4 km • anello ~15-22 km)</option>
-                <option value="6.0">Ampio (entro 6 km • anello ~22-32 km)</option>
-              </select>
-            </div>
           </div>
 
-          <button class="btn btn-primary btn-block" id="btnBuildFromDirections">🧭 Genera Percorso sui Sentieri</button>
+          <button class="btn btn-primary btn-block" id="btnBuildFromDirections">🧭 Calcola Percorso sui Sentieri Reali</button>
         </div>
       </div>
 
@@ -855,7 +855,7 @@
 
     const statusPill = document.getElementById('statusPill');
     let statusTimer;
-    function showStatus(msg, duration = 3200) {
+    function showStatus(msg, duration = 3400) {
       statusPill.textContent = msg;
       statusPill.classList.add('show');
       clearTimeout(statusTimer);
@@ -909,10 +909,11 @@
         document.querySelectorAll('.mode-pill').forEach(p => p.classList.remove('active'));
         pill.classList.add('active');
         state.routingMode = pill.dataset.mode;
-        showStatus(state.routingMode === 'trail' ? 'Modalità: Aggancio ai sentieri' : 'Modalità: Traccia libera punto-punto');
+        showStatus(state.routingMode === 'trail' ? 'Modalità: Sentieri CAI (grafo reale)' : 'Modalità: Traccia libera punto-punto');
       });
     });
 
+    // --- GEOMETRIA ---
     function haversineKm(lat1, lon1, lat2, lon2) {
       const R = 6371;
       const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -921,13 +922,6 @@
                 Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
                 Math.sin(dLon / 2) ** 2;
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    }
-
-    function offsetLatLng(lat, lng, distKm, bearingDeg) {
-      const brng = bearingDeg * Math.PI / 180;
-      const dLat = (distKm * Math.cos(brng)) / 111.32;
-      const dLng = (distKm * Math.sin(brng)) / (111.32 * Math.cos(lat * Math.PI / 180));
-      return { lat: lat + dLat, lng: lng + dLng };
     }
 
     function bearingDegBetween(lat1, lon1, lat2, lon2) {
@@ -949,68 +943,181 @@
       return pts;
     }
 
-    // Calcola lunghezza totale di una spezzata
-    function polylineLengthKm(coords) {
-      let d = 0;
-      for (let i = 1; i < coords.length; i++) {
-        d += haversineKm(coords[i - 1][0], coords[i - 1][1], coords[i][0], coords[i][1]);
+    // --- MOTORE DI ROUTING ESCURSIONISTICO SU GRAFO SENTIERI REALI OSM (OVERPASS + DIJKSTRA) ---
+    const trailGraphCache = new Map();
+
+    async function fetchOverpassQuery(query) {
+      const endpoints = [
+        'https://overpass-api.de/api/interpreter',
+        'https://overpass.kumi.systems/api/interpreter'
+      ];
+      for (const ep of endpoints) {
+        try {
+          const res = await fetch(ep, {
+            method: 'POST',
+            body: 'data=' + encodeURIComponent(query)
+          });
+          if (res.ok) {
+            return await res.json();
+          }
+        } catch (e) {}
       }
-      return d;
+      return null;
     }
 
-    // Routing con guardia anti-fondovalle: scarta deviazioni OSRM > 2.4x della linea d'aria
-    async function fetchSegmentRoute(wpA, wpB) {
-      const directDist = haversineKm(wpA.lat, wpA.lng, wpB.lat, wpB.lng);
-      if (state.routingMode === 'free' || directDist < 0.12) {
-        return densifySegment([wpA.lat, wpA.lng], [wpB.lat, wpB.lng]);
-      }
-      try {
-        const url = `https://router.project-osrm.org/route/v1/foot/${wpA.lng},${wpA.lat};${wpB.lng},${wpB.lat}?overview=full&geometries=geojson`;
-        const res = await fetch(url);
-        if (!res.ok) throw new Error('Routing error');
-        const data = await res.json();
-        if (data.routes && data.routes.length > 0) {
-          const coords = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
-          const routedDist = polylineLengthKm(coords);
-          // Se OSRM scende nel fondovalle facendo un giro assurdo (> 2.4x la distanza reale tra i due nodi), usa il collegamento diretto tra i nodi sentiero
-          if (routedDist <= Math.max(1.8, directDist * 2.4)) {
-            return coords;
+    async function getTrailGraph(centerLat, centerLng, radiusMeters) {
+      const key = `${centerLat.toFixed(2)}_${centerLng.toFixed(2)}_${Math.round(radiusMeters)}`;
+      if (trailGraphCache.has(key)) return trailGraphCache.get(key);
+
+      // Scarica esclusivamente sentieri escursionistici, mulattiere e carrarecce montane (no strade statali/provinciali)
+      const query = `[out:json][timeout:18];
+        (
+          way(around:${Math.round(radiusMeters)},${centerLat.toFixed(5)},${centerLng.toFixed(5)})["highway"~"^(path|footway|track|bridleway|steps|via_ferrata)$"];
+        );
+        (._;>;);
+        out body qt;`;
+
+      const data = await fetchOverpassQuery(query);
+      const nodes = new Map(); // id -> {id, lat, lng, elev}
+      const adj = new Map();   // id -> [{to, dist}]
+
+      if (data && Array.isArray(data.elements)) {
+        for (const el of data.elements) {
+          if (el.type === 'node') {
+            nodes.set(el.id, { id: el.id, lat: el.lat, lng: el.lon, elev: null });
+            adj.set(el.id, []);
           }
         }
-      } catch (e) {}
-      return densifySegment([wpA.lat, wpA.lng], [wpB.lat, wpB.lng]);
-    }
-
-    // Recupera i veri nodi dei sentieri OSM attorno a una cima tramite Overpass API
-    async function fetchRealTrailNodesAround(lat, lng, radiusMeters) {
-      const query = `[out:json][timeout:12];
-        way(around:${Math.round(radiusMeters)},${lat.toFixed(5)},${lng.toFixed(5)})["highway"~"^(path|footway|track|bridleway)$"];
-        node(w);
-        out skel qt;`;
-      try {
-        const res = await fetch('https://overpass-api.de/api/interpreter', {
-          method: 'POST',
-          body: 'data=' + encodeURIComponent(query)
-        });
-        if (!res.ok) throw new Error('Overpass error');
-        const data = await res.json();
-        if (data && Array.isArray(data.elements)) {
-          // Riduce densità prendendo 1 nodo ogni ~120m per coprire tutto il massiccio
-          const nodes = [];
-          for (const el of data.elements) {
-            if (el.type === 'node' && el.lat && el.lon) {
-              const tooClose = nodes.some(n => haversineKm(n.lat, n.lng, el.lat, el.lon) < 0.14);
-              if (!tooClose) {
-                nodes.push({ lat: el.lat, lng: el.lon });
+        for (const el of data.elements) {
+          if (el.type === 'way' && Array.isArray(el.nodes)) {
+            for (let i = 0; i < el.nodes.length - 1; i++) {
+              const a = el.nodes[i];
+              const b = el.nodes[i + 1];
+              const nA = nodes.get(a);
+              const nB = nodes.get(b);
+              if (nA && nB) {
+                const d = haversineKm(nA.lat, nA.lng, nB.lat, nB.lng);
+                adj.get(a).push({ to: b, dist: d });
+                adj.get(b).push({ to: a, dist: d });
               }
             }
           }
-          return nodes;
         }
-      } catch (e) {
-        console.warn('Overpass fallback:', e);
       }
-      return [];
+
+      // Collega nodi sentiero vicinissimi (< 35m) che non condividono lo stesso ID nodo OSM (incroci tra way diverse)
+      const nodeArr = Array.from(nodes.values());
+      for (let i = 0; i < nodeArr.length; i++) {
+        for (let j = i + 1; j < nodeArr.length; j++) {
+          const dLat = Math.abs(nodeArr[i].lat - nodeArr[j].lat);
+          if (dLat > 0.0004) continue;
+          const d = haversineKm(nodeArr[i].lat, nodeArr[i].lng, nodeArr[j].lat, nodeArr[j].lng);
+          if (d > 0 && d < 0.035) {
+            adj.get(nodeArr[i].id).push({ to: nodeArr[j].id, dist: d });
+            adj.get(nodeArr[j].id).push({ to: nodeArr[i].id, dist: d });
+          }
+        }
+      }
+
+      const graph = { nodes, adj, nodeArr };
+      if (nodeArr.length > 0) trailGraphCache.set(key, graph);
+      return graph;
+    }
+
+    function findNearestGraphNode(graph, lat, lng, maxSnapKm = 0.6) {
+      let best = null;
+      let bestDist = maxSnapKm;
+      for (const n of graph.nodeArr) {
+        const d = haversineKm(lat, lng, n.lat, n.lng);
+        if (d < bestDist) {
+          bestDist = d;
+          best = n;
+        }
+      }
+      return best;
+    }
+
+    // Dijkstra sul grafo dei sentieri con penalità opzionale se il sentiero si allontana dalla quota target
+    function shortestTrailPath(graph, startId, goalId, targetElev = null, tolElev = 180) {
+      if (startId === goalId) {
+        const n = graph.nodes.get(startId);
+        return [[n.lat, n.lng]];
+      }
+
+      const distMap = new Map();
+      const prevMap = new Map();
+      const visited = new Set();
+      // Min-heap semplice tramite array ordinato (grafo locale < 15.000 nodi, < 15ms)
+      const pq = [{ id: startId, cost: 0 }];
+      distMap.set(startId, 0);
+
+      while (pq.length > 0) {
+        pq.sort((a, b) => a.cost - b.cost);
+        const { id: curr, cost } = pq.shift();
+        if (visited.has(curr)) continue;
+        visited.add(curr);
+        if (curr === goalId) break;
+
+        const neighbors = graph.adj.get(curr) || [];
+        for (const edge of neighbors) {
+          if (visited.has(edge.to)) continue;
+          let stepCost = edge.dist;
+          if (targetElev !== null) {
+            const toNode = graph.nodes.get(edge.to);
+            if (toNode && toNode.elev !== null) {
+              const diff = Math.abs(toNode.elev - targetElev);
+              if (diff > tolElev) {
+                stepCost += edge.dist * (1 + ((diff - tolElev) / 40));
+              }
+            }
+          }
+          const newCost = cost + stepCost;
+          if (newCost < (distMap.get(edge.to) ?? Infinity)) {
+            distMap.set(edge.to, newCost);
+            prevMap.set(edge.to, curr);
+            pq.push({ id: edge.to, cost: newCost });
+          }
+        }
+      }
+
+      if (!prevMap.has(goalId)) return null;
+
+      const coords = [];
+      let curr = goalId;
+      while (curr !== undefined) {
+        const n = graph.nodes.get(curr);
+        coords.push([n.lat, n.lng]);
+        curr = prevMap.get(curr);
+      }
+      coords.reverse();
+      return coords;
+    }
+
+    // Calcola tratta tra due waypoint usando il grafo reale dei sentieri OSM
+    async function fetchSegmentRoute(wpA, wpB, targetElev = null, tolElev = 180) {
+      const directDist = haversineKm(wpA.lat, wpA.lng, wpB.lat, wpB.lng);
+      if (state.routingMode === 'free' || directDist < 0.08) {
+        return densifySegment([wpA.lat, wpA.lng], [wpB.lat, wpB.lng]);
+      }
+
+      const midLat = (wpA.lat + wpB.lat) / 2;
+      const midLng = (wpA.lng + wpB.lng) / 2;
+      const searchR = Math.max(2500, Math.min(8000, directDist * 1000 * 1.6));
+      const graph = await getTrailGraph(midLat, midLng, searchR);
+
+      if (graph.nodeArr.length > 0) {
+        const nA = findNearestGraphNode(graph, wpA.lat, wpA.lng, 0.7);
+        const nB = findNearestGraphNode(graph, wpB.lat, wpB.lng, 0.7);
+        if (nA && nB) {
+          const path = shortestTrailPath(graph, nA.id, nB.id, targetElev, tolElev);
+          if (path && path.length >= 2) {
+            return path;
+          }
+        }
+      }
+
+      // Fallback sicuro in linea retta (MAI OSRM urbano che scende nel fondovalle)
+      return densifySegment([wpA.lat, wpA.lng], [wpB.lat, wpB.lng]);
     }
 
     async function fetchElevations(coords) {
@@ -1047,25 +1154,6 @@
       return coords.map(() => 0);
     }
 
-    async function evaluateCandidateRoute(waypoints) {
-      let combined = [];
-      for (let i = 0; i < waypoints.length - 1; i++) {
-        const seg = await fetchSegmentRoute(waypoints[i], waypoints[i + 1]);
-        if (i > 0 && seg.length > 0) seg.shift();
-        combined = combined.concat(seg);
-      }
-      const cum = [0];
-      for (let i = 1; i < combined.length; i++) {
-        cum.push(cum[i - 1] + haversineKm(combined[i - 1][0], combined[i - 1][1], combined[i][0], combined[i][1]));
-      }
-      const dist = cum.length ? cum[cum.length - 1] : 0;
-      const elevations = await fetchElevations(combined);
-      const minE = elevations.length ? Math.min(...elevations) : 0;
-      const maxE = elevations.length ? Math.max(...elevations) : 0;
-      const avgE = elevations.length ? elevations.reduce((a, b) => a + b, 0) / elevations.length : 0;
-      return { waypoints, combined, cum, dist, elevations, minE, maxE, avgE };
-    }
-
     async function rebuildRoute(precomputed = null) {
       renderMarkers();
       renderWaypointList();
@@ -1080,22 +1168,37 @@
         return;
       }
 
-      let evalData = precomputed;
-      if (!evalData) {
-        showStatus('Calcolo percorso sui sentieri e quote...', 0);
-        evalData = await evaluateCandidateRoute(state.waypoints);
+      if (precomputed) {
+        state.routeCoords = precomputed.combined;
+        state.cumDistances = precomputed.cum;
+        state.elevations = precomputed.elevations;
+        routePolyline.setLatLngs(precomputed.combined);
+        updateStats();
+        drawElevationChart();
+        return;
       }
 
-      state.routeCoords = evalData.combined;
-      state.cumDistances = evalData.cum;
-      state.elevations = evalData.elevations;
-      routePolyline.setLatLngs(evalData.combined);
+      showStatus('Calcolo percorso sui sentieri CAI e quote...', 0);
+      let combined = [];
+      for (let i = 0; i < state.waypoints.length - 1; i++) {
+        const seg = await fetchSegmentRoute(state.waypoints[i], state.waypoints[i + 1], state.targetElevation);
+        if (i > 0 && seg.length > 0) seg.shift();
+        combined = combined.concat(seg);
+      }
+
+      state.routeCoords = combined;
+      routePolyline.setLatLngs(combined);
+
+      const cum = [0];
+      for (let i = 1; i < combined.length; i++) {
+        cum.push(cum[i - 1] + haversineKm(combined[i - 1][0], combined[i - 1][1], combined[i][0], combined[i][1]));
+      }
+      state.cumDistances = cum;
+      state.elevations = await fetchElevations(combined);
 
       updateStats();
       drawElevationChart();
-      if (!precomputed) {
-        showStatus(`Percorso: ${state.stats.dist.toFixed(2)} km • D+ ${state.stats.gain} m`, 2800);
-      }
+      showStatus(`Percorso: ${state.stats.dist.toFixed(2)} km • D+ ${state.stats.gain} m`, 2800);
     }
 
     function updateStats() {
@@ -1290,224 +1393,262 @@
       if (e.key === 'Enter') document.getElementById('btnSearch').click();
     });
 
-    // --- ALGORITMO PERIPLO VETTA SU SENTIERI REALI OVERPASS + QUOTA TARGET ---
+    // --- ALGORITMO PERIPLO VETTA SU GRAFO SENTIERI REALI (ZERO STRADE DI FONDOVALLE) ---
     async function buildPeakPeriploRoute(peakPt, accessPt, targetElev, tolElev, maxRadiusKm) {
       const sectorNames = ['Nord', 'Nord-Est', 'Est', 'Sud-Est', 'Sud', 'Sud-Ovest', 'Ovest', 'Nord-Ovest'];
 
-      // 1. Scarica i veri sentieri OSM attorno alla vetta entro maxRadiusKm
-      const realNodes = await fetchRealTrailNodesAround(peakPt.lat, peakPt.lng, maxRadiusKm * 1000);
-
-      let candidatePool = [];
-      if (realNodes.length >= 16) {
-        // Sottocampiona max 90 nodi distribuiti su tutti i settori attorno alla cima
-        const step = Math.max(1, Math.floor(realNodes.length / 90));
-        for (let i = 0; i < realNodes.length && candidatePool.length < 90; i += step) {
-          const n = realNodes[i];
-          const deg = bearingDegBetween(peakPt.lat, peakPt.lng, n.lat, n.lng);
-          const dist = haversineKm(peakPt.lat, peakPt.lng, n.lat, n.lng);
-          if (dist >= 0.35 && dist <= maxRadiusKm) {
-            candidatePool.push({ lat: n.lat, lng: n.lng, deg, radius: dist, isRealTrail: true });
-          }
-        }
+      // 1. Costruisci il grafo completo dei sentieri attorno alla vetta entro maxRadiusKm
+      const graph = await getTrailGraph(peakPt.lat, peakPt.lng, maxRadiusKm * 1000);
+      if (graph.nodeArr.length < 10) {
+        return {
+          error: `Nessun sentiero mappato su OpenStreetMap entro ${maxRadiusKm} km da ${peakPt.name}. Prova ad aumentare il raggio.`
+        };
       }
 
-      // Se Overpass ha pochi nodi in quell'area, integra con griglia radiale stretta
-      if (candidatePool.length < 16) {
-        const bearings = [0, 45, 90, 135, 180, 225, 270, 315];
-        for (const deg of bearings) {
-          for (let s = 1; s <= 8; s++) {
-            const r = 0.4 + ((maxRadiusKm - 0.4) * (s / 8));
-            const pt = offsetLatLng(peakPt.lat, peakPt.lng, r, deg);
-            candidatePool.push({ lat: pt.lat, lng: pt.lng, deg, radius: r, isRealTrail: false });
-          }
-        }
-      }
-
-      // 2. Recupera le quote reali di tutti i nodi selezionati
-      const elevs = await fetchElevations(candidatePool.map(c => [c.lat, c.lng]));
-      candidatePool.forEach((c, i) => {
-        c.elev = elevs[i];
-        c.diff = Math.abs(c.elev - targetElev);
-        c.sector = Math.floor(((c.deg + 22.5) % 360) / 45);
+      // 2. Seleziona fino a 95 nodi sentiero ben distribuiti attorno alla cima per misurarne la quota reale
+      const filteredNodes = graph.nodeArr.filter(n => {
+        const d = haversineKm(peakPt.lat, peakPt.lng, n.lat, n.lng);
+        return d >= 0.25 && d <= maxRadiusKm;
       });
 
-      // 3. Per ciascuno degli 8 settori attorno alla vetta, scegli il nodo sentiero più vicino alla quota target e alla cima
-      const ringWaypoints = [];
+      const sampleStep = Math.max(1, Math.floor(filteredNodes.length / 95));
+      const sampledNodes = [];
+      for (let i = 0; i < filteredNodes.length && sampledNodes.length < 95; i += sampleStep) {
+        sampledNodes.push(filteredNodes[i]);
+      }
+
+      const elevs = await fetchElevations(sampledNodes.map(n => [n.lat, n.lng]));
+      sampledNodes.forEach((n, i) => {
+        n.elev = elevs[i];
+        n.diff = Math.abs(n.elev - targetElev);
+        n.deg = bearingDegBetween(peakPt.lat, peakPt.lng, n.lat, n.lng);
+        n.radius = haversineKm(peakPt.lat, peakPt.lng, n.lat, n.lng);
+        n.sector = Math.floor(((n.deg + 22.5) % 360) / 45);
+      });
+
+      // Propaga la quota stimata anche ai nodi vicini del grafo per guidare Dijkstra lungo l'isoipsa
+      for (const n of graph.nodeArr) {
+        if (n.elev === null) {
+          let nearest = sampledNodes[0];
+          let minD = Infinity;
+          for (const s of sampledNodes) {
+            const d = Math.abs(n.lat - s.lat) + Math.abs(n.lng - s.lng);
+            if (d < minD) { minD = d; nearest = s; }
+          }
+          n.elev = nearest ? nearest.elev : targetElev;
+        }
+      }
+
+      // 3. Per ciascuno degli 8 versanti attorno alla vetta, seleziona il nodo sentiero più vicino alla quota target e alla cima
+      const ringNodes = [];
       for (let sIdx = 0; sIdx < 8; sIdx++) {
-        const sectorCandidates = candidatePool
+        const sectorCandidates = sampledNodes
           .filter(m => m.sector === sIdx && m.diff <= tolElev + 70)
-          .sort((a, b) => (a.diff + a.radius * 18) - (b.diff + b.radius * 18));
+          .sort((a, b) => (a.diff + a.radius * 22) - (b.diff + b.radius * 22));
 
         if (sectorCandidates.length > 0) {
           const best = sectorCandidates[0];
-          ringWaypoints.push({
+          ringNodes.push({
+            id: best.id,
             lat: best.lat,
             lng: best.lng,
             deg: best.deg,
+            elev: best.elev,
             name: `Versante ${sectorNames[sIdx]} (~${Math.round(best.elev)}m)`
           });
         }
       }
 
-      if (ringWaypoints.length < 4) {
+      if (ringNodes.length < 3) {
         return {
-          error: `Non ci sono sentieri sufficienti attorno a ${peakPt.name} alla quota ${targetElev}m (±${tolElev}m). Prova a variare la quota o aumentare la tolleranza.`
+          error: `Non ci sono sentieri attorno a ${peakPt.name} alla quota ${targetElev}m (±${tolElev}m). Prova a variare la quota o aumentare la tolleranza.`
         };
       }
 
-      ringWaypoints.sort((a, b) => a.deg - b.deg);
+      ringNodes.sort((a, b) => a.deg - b.deg);
 
       let orderedWaypoints = [];
       if (accessPt) {
-        const accessBearing = bearingDegBetween(peakPt.lat, peakPt.lng, accessPt.lat, accessPt.lng);
+        const accessNode = findNearestGraphNode(graph, accessPt.lat, accessPt.lng, 1.2);
+        const startAnchor = accessNode
+          ? { id: accessNode.id, lat: accessNode.lat, lng: accessNode.lng, name: accessPt.name }
+          : { id: null, lat: accessPt.lat, lng: accessPt.lng, name: accessPt.name };
+
+        const accessBearing = bearingDegBetween(peakPt.lat, peakPt.lng, startAnchor.lat, startAnchor.lng);
         let bestIdx = 0;
         let minAng = 360;
-        ringWaypoints.forEach((wp, i) => {
+        ringNodes.forEach((wp, i) => {
           const d = Math.abs(((wp.deg - accessBearing + 540) % 360) - 180);
           if (d < minAng) { minAng = d; bestIdx = i; }
         });
 
-        const rotated = ringWaypoints.slice(bestIdx).concat(ringWaypoints.slice(0, bestIdx));
+        const rotated = ringNodes.slice(bestIdx).concat(ringNodes.slice(0, bestIdx));
         orderedWaypoints = [
-          accessPt,
+          startAnchor,
           ...rotated,
-          { lat: rotated[0].lat, lng: rotated[0].lng, name: `${rotated[0].name} (Chiusura giro)` },
-          { lat: accessPt.lat, lng: accessPt.lng, name: `${accessPt.name} (Rientro)` }
+          { id: rotated[0].id, lat: rotated[0].lat, lng: rotated[0].lng, name: `${rotated[0].name} (Chiusura giro)` },
+          { id: startAnchor.id, lat: startAnchor.lat, lng: startAnchor.lng, name: `${startAnchor.name} (Rientro)` }
         ];
       } else {
         orderedWaypoints = [
-          ...ringWaypoints,
-          { lat: ringWaypoints[0].lat, lng: ringWaypoints[0].lng, name: `${ringWaypoints[0].name} (Chiusura anello)` }
+          ...ringNodes,
+          { id: ringNodes[0].id, lat: ringNodes[0].lat, lng: ringNodes[0].lng, name: `${ringNodes[0].name} (Chiusura anello)` }
         ];
       }
 
-      const evalData = await evaluateCandidateRoute(orderedWaypoints);
-      return { evalData };
+      // 4. Collega i punti dell'anello ESCLUSIVAMENTE sui sentieri del grafo locale
+      let combined = [];
+      for (let i = 0; i < orderedWaypoints.length - 1; i++) {
+        const wA = orderedWaypoints[i];
+        const wB = orderedWaypoints[i + 1];
+        let seg = null;
+
+        if (wA.id && wB.id) {
+          seg = shortestTrailPath(graph, wA.id, wB.id, targetElev, tolElev);
+        }
+        if (!seg || seg.length < 2) {
+          seg = densifySegment([wA.lat, wA.lng], [wB.lat, wB.lng]);
+        }
+        if (i > 0 && seg.length > 0) seg.shift();
+        combined = combined.concat(seg);
+      }
+
+      const cum = [0];
+      for (let i = 1; i < combined.length; i++) {
+        cum.push(cum[i - 1] + haversineKm(combined[i - 1][0], combined[i - 1][1], combined[i][0], combined[i][1]));
+      }
+      const dist = cum.length ? cum[cum.length - 1] : 0;
+      const realElevations = await fetchElevations(combined);
+
+      return {
+        evalData: {
+          waypoints: orderedWaypoints,
+          combined,
+          cum,
+          dist,
+          elevations: realElevations
+        }
+      };
     }
 
-    // --- RICERCA SENTIERI A QUOTA TARGET (MEZZA COSTA) ---
-    async function findBestContourRoute(startPt, endPt, targetElev, tolElev, targetKm, loopType) {
-      const baseAirRadius = endPt
-        ? Math.max(1.2, haversineKm(startPt.lat, startPt.lng, endPt.lat, endPt.lng) * 0.5)
-        : Math.max(1.2, Math.min(4.8, targetKm / 4.2));
-
-      const center = endPt
-        ? { lat: (startPt.lat + endPt.lat) / 2, lng: (startPt.lng + endPt.lng) / 2 }
-        : startPt;
-
-      const candidates = [];
-      const radii = [baseAirRadius * 0.65, baseAirRadius];
-      for (const r of radii) {
-        for (let deg = 0; deg < 360; deg += 10) {
-          const pt = offsetLatLng(center.lat, center.lng, r, deg);
-          candidates.push({ lat: pt.lat, lng: pt.lng, bearing: deg, radius: r });
-        }
+    // --- RICERCA SENTIERI A QUOTA TARGET (MEZZA COSTA SU GRAFO REALE) ---
+    async function buildContourTrailRoute(startPt, viaPt, endPt, targetElev, tolElev, targetKm, loopType) {
+      if (viaPt) {
+        const pts = [startPt, viaPt];
+        if (endPt) pts.push(endPt);
+        else if (loopType === 'loop') pts.push({ lat: startPt.lat, lng: startPt.lng, name: `${startPt.name} (Anello)` });
+        return { waypoints: pts };
       }
 
-      const elevs = await fetchElevations(candidates.map(c => [c.lat, c.lng]));
-      candidates.forEach((c, i) => {
-        c.elev = elevs[i];
-        c.diff = Math.abs(c.elev - targetElev);
+      const radiusM = Math.max(3000, Math.min(7500, (targetKm / 2) * 1000));
+      const graph = await getTrailGraph(startPt.lat, startPt.lng, radiusM);
+      if (graph.nodeArr.length < 10) {
+        return { error: 'Nessun sentiero mappato in questa zona. Prova una località montana vicina.' };
+      }
+
+      const startNode = findNearestGraphNode(graph, startPt.lat, startPt.lng, 1.0);
+      if (!startNode) {
+        return { error: 'Nessun sentiero trovato entro 1 km dal punto di partenza.' };
+      }
+
+      // Campiona fino a 90 nodi del grafo per trovare quelli alla quota target
+      const step = Math.max(1, Math.floor(graph.nodeArr.length / 90));
+      const sampled = [];
+      for (let i = 0; i < graph.nodeArr.length && sampled.length < 90; i += step) {
+        sampled.push(graph.nodeArr[i]);
+      }
+
+      const elevs = await fetchElevations(sampled.map(n => [n.lat, n.lng]));
+      sampled.forEach((n, i) => {
+        n.elev = elevs[i];
+        n.diff = Math.abs(n.elev - targetElev);
+        n.distFromStart = haversineKm(startNode.lat, startNode.lng, n.lat, n.lng);
       });
 
-      const valid = candidates
-        .filter(c => c.diff <= tolElev + 60)
-        .sort((a, b) => a.diff - b.diff);
+      // Propaga quote ai nodi intermedi
+      for (const n of graph.nodeArr) {
+        if (n.elev === null) {
+          let nearest = sampled[0];
+          let minD = Infinity;
+          for (const s of sampled) {
+            const d = Math.abs(n.lat - s.lat) + Math.abs(n.lng - s.lng);
+            if (d < minD) { minD = d; nearest = s; }
+          }
+          n.elev = nearest ? nearest.elev : targetElev;
+        }
+      }
+
+      const desiredOneWayKm = loopType === 'loop' ? targetKm / 2.2 : targetKm;
+      const valid = sampled
+        .filter(n => n.diff <= tolElev + 60 && n.distFromStart >= 0.6)
+        .sort((a, b) => (a.diff + Math.abs(a.distFromStart - desiredOneWayKm * 0.65) * 40) -
+                        (b.diff + Math.abs(b.distFromStart - desiredOneWayKm * 0.65) * 40));
 
       if (valid.length === 0) {
-        return { error: `Nessun versante trovato vicino a ${targetElev}m (±${tolElev}m) attorno a ${startPt.name}. Prova ad aumentare la tolleranza o cambiare partenza.` };
+        return { error: `Nessun sentiero trovato intorno a ${targetElev}m (±${tolElev}m) vicino a ${startPt.name}.` };
       }
 
-      const proposals = [];
+      const turnNode = valid[0];
+      const pathOut = shortestTrailPath(graph, startNode.id, turnNode.id, targetElev, tolElev)
+        || densifySegment([startNode.lat, startNode.lng], [turnNode.lat, turnNode.lng]);
+
+      let combined = [...pathOut];
+      const wps = [
+        { lat: startNode.lat, lng: startNode.lng, name: startPt.name },
+        { lat: turnNode.lat, lng: turnNode.lng, name: `Sentiero ~${Math.round(turnNode.elev)}m` }
+      ];
 
       if (endPt) {
-        proposals.push([
-          startPt,
-          { lat: valid[0].lat, lng: valid[0].lng, name: `Passaggio ~${Math.round(valid[0].elev)}m` },
-          endPt
-        ]);
-      } else {
-        const wp1 = valid[0];
-        const sameSlopeWp2 = valid.find(c => {
-          const ang = Math.abs(((c.bearing - wp1.bearing + 540) % 360) - 180);
-          return ang >= 25 && ang <= 85 && haversineKm(wp1.lat, wp1.lng, c.lat, c.lng) >= 0.6;
-        });
-
-        if (sameSlopeWp2 && loopType === 'loop') {
-          proposals.push([
-            startPt,
-            { lat: wp1.lat, lng: wp1.lng, name: `Sentiero ~${Math.round(wp1.elev)}m` },
-            { lat: sameSlopeWp2.lat, lng: sameSlopeWp2.lng, name: `Sentiero ~${Math.round(sameSlopeWp2.elev)}m` },
-            { lat: startPt.lat, lng: startPt.lng, name: `${startPt.name} (Rientro)` }
-          ]);
+        const endNode = findNearestGraphNode(graph, endPt.lat, endPt.lng, 1.0);
+        if (endNode) {
+          const pathToEnd = shortestTrailPath(graph, turnNode.id, endNode.id, targetElev, tolElev)
+            || densifySegment([turnNode.lat, turnNode.lng], [endNode.lat, endNode.lng]);
+          if (pathToEnd.length > 0) pathToEnd.shift();
+          combined = combined.concat(pathToEnd);
+          wps.push({ lat: endNode.lat, lng: endNode.lng, name: endPt.name });
         }
-
-        if (loopType === 'loop') {
-          proposals.push([
-            startPt,
-            { lat: wp1.lat, lng: wp1.lng, name: `Giro di boa ~${Math.round(wp1.elev)}m` },
-            { lat: startPt.lat, lng: startPt.lng, name: `${startPt.name} (Rientro)` }
-          ]);
-        } else {
-          proposals.push([
-            startPt,
-            { lat: wp1.lat, lng: wp1.lng, name: `Arrivo ~${Math.round(wp1.elev)}m` }
-          ]);
-        }
-
-        const closerPt = valid.find(c => c.radius < baseAirRadius * 0.8);
-        if (closerPt && loopType === 'loop') {
-          proposals.push([
-            startPt,
-            { lat: closerPt.lat, lng: closerPt.lng, name: `Giro di boa ~${Math.round(closerPt.elev)}m` },
-            { lat: startPt.lat, lng: startPt.lng, name: `${startPt.name} (Rientro)` }
-          ]);
-        }
+      } else if (loopType === 'loop') {
+        const pathBack = [...pathOut].reverse();
+        if (pathBack.length > 0) pathBack.shift();
+        combined = combined.concat(pathBack);
+        wps.push({ lat: startNode.lat, lng: startNode.lng, name: `${startPt.name} (Rientro)` });
       }
 
-      let bestEval = null;
-      let bestScore = Infinity;
-
-      for (const prop of proposals) {
-        const ev = await evaluateCandidateRoute(prop);
-        if (ev.dist < 1.0) continue;
-
-        const minAllowed = Math.min(targetElev, ev.elevations[0] || targetElev) - tolElev;
-        const maxAllowed = Math.max(targetElev, ev.elevations[0] || targetElev) + tolElev;
-        const valleyDrop = Math.max(0, minAllowed - ev.minE);
-        const peakExcess = Math.max(0, ev.maxE - maxAllowed);
-
-        const distErrorKm = Math.abs(ev.dist - targetKm);
-        const avgElevError = Math.abs(ev.avgE - targetElev);
-
-        const score = (valleyDrop * 12) + (peakExcess * 8) + (avgElevError * 1.5) + (distErrorKm * 45);
-
-        if (score < bestScore) {
-          bestScore = score;
-          bestEval = ev;
-        }
+      const cum = [0];
+      for (let i = 1; i < combined.length; i++) {
+        cum.push(cum[i - 1] + haversineKm(combined[i - 1][0], combined[i - 1][1], combined[i][0], combined[i][1]));
       }
+      const dist = cum.length ? cum[cum.length - 1] : 0;
+      const realElevations = await fetchElevations(combined);
 
-      return { evalData: bestEval };
+      return {
+        evalData: {
+          waypoints: wps,
+          combined,
+          cum,
+          dist,
+          elevations: realElevations
+        }
+      };
     }
 
     document.getElementById('btnBuildFromDirections').addEventListener('click', async () => {
       const modeType = dirModeType.value;
       const targetElevRaw = document.getElementById('dirTargetElev').value.trim();
-      const tolElev = parseInt(document.getElementById('dirElevTol').value, 10) || 150;
+      const tolElev = parseInt(document.getElementById('dirElevTol').value, 10) || 180;
 
       // CASO 1: PERIPLO DI UNA VETTA A QUOTA PRESTABILITA
       if (modeType === 'periplo') {
         const peakQ = document.getElementById('dirPeakName').value.trim();
         const accessQ = document.getElementById('dirPeakAccess').value.trim();
-        const maxRadiusKm = parseFloat(document.getElementById('dirPeakMaxRadius').value) || 4.0;
+        const maxRadiusKm = parseFloat(document.getElementById('dirPeakMaxRadius').value) || 3.5;
 
         if (!peakQ) {
           showStatus('Inserisci il nome della vetta da aggirare');
           return;
         }
 
-        showStatus(`Ricerca sentieri CAI attorno a "${peakQ}"...`, 0);
+        showStatus(`Download grafo sentieri CAI attorno a "${peakQ}"...`, 0);
         const pPeak = await geocodePlace(peakQ);
         if (!pPeak) { showStatus('Vetta non trovata, prova un nome più preciso'); return; }
 
@@ -1528,14 +1669,14 @@
 
         const targetElev = targetElevRaw !== ''
           ? parseInt(targetElevRaw, 10)
-          : (accessElev !== null ? accessElev : Math.max(500, peakElev - 450));
+          : (accessElev !== null ? accessElev : Math.max(400, peakElev - 350));
 
         state.targetElevation = targetElev;
-        showStatus(`Calcolo periplo di ${pPeak.name} (${peakElev}m) attorno a quota ${targetElev}m...`, 0);
+        showStatus(`Calcolo periplo di ${pPeak.name} (${peakElev}m) sui sentieri a ~${targetElev}m...`, 0);
 
         const res = await buildPeakPeriploRoute(pPeak, pAccess, targetElev, tolElev, maxRadiusKm);
         if (res.error || !res.evalData) {
-          showStatus(res.error || 'Impossibile completare il periplo a questa quota', 4500);
+          showStatus(res.error || 'Impossibile completare il periplo a questa quota', 4800);
           return;
         }
 
@@ -1548,8 +1689,8 @@
 
         const avgElev = Math.round(state.elevations.reduce((a, b) => a + b, 0) / state.elevations.length);
         showStatus(
-          `Periplo ${pPeak.name}: ${state.stats.dist.toFixed(1)} km • D+ ${state.stats.gain}m • Quota media ${avgElev}m`,
-          4800
+          `Periplo ${pPeak.name}: ${state.stats.dist.toFixed(1)} km • Quota ${state.stats.min}–${state.stats.max}m (media ${avgElev}m)`,
+          5000
         );
         document.querySelector('[data-tab="tab-plan"]').click();
         return;
@@ -1560,7 +1701,7 @@
       const startQ = document.getElementById('dirStart').value.trim();
       const viaQ = document.getElementById('dirVia').value.trim();
       const endQ = document.getElementById('dirEnd').value.trim();
-      const targetKm = parseFloat(document.getElementById('dirTargetKm').value) || 17.5;
+      const targetKm = parseFloat(document.getElementById('dirTargetKm').value) || 11;
       const loopType = document.getElementById('dirLoopType').value;
 
       if (!startQ) {
@@ -1568,7 +1709,7 @@
         return;
       }
 
-      showStatus('Ricerca località e quote dei sentieri...', 0);
+      showStatus('Ricerca località e grafo sentieri...', 0);
       const pStart = await geocodePlace(startQ);
       if (!pStart) { showStatus('Partenza non trovata'); return; }
 
@@ -1579,28 +1720,19 @@
       const targetElev = targetElevRaw !== '' ? parseInt(targetElevRaw, 10) : startElev;
       state.targetElevation = targetElev;
 
-      if (viaQ) {
-        const pts = [pStart];
-        const pVia = await geocodePlace(viaQ);
-        if (pVia) pts.push(pVia);
-        if (endQ) {
-          const pEnd = await geocodePlace(endQ);
-          if (pEnd) pts.push(pEnd);
-        } else if (loopType === 'loop') {
-          pts.push({ lat: pStart.lat, lng: pStart.lng, name: `${pStart.name} (Anello)` });
-        }
-        state.waypoints = pts;
+      const pVia = viaQ ? await geocodePlace(viaQ) : null;
+      const pEnd = endQ ? await geocodePlace(endQ) : null;
+
+      const res = await buildContourTrailRoute(pStart, pVia, pEnd, targetElev, tolElev, targetKm, loopType);
+      if (res.error) {
+        showStatus(res.error, 4800);
+        return;
+      }
+
+      if (res.waypoints) {
+        state.waypoints = res.waypoints;
         await rebuildRoute();
-      } else {
-        const pEnd = endQ ? await geocodePlace(endQ) : null;
-        showStatus(`Calibrazione sentieri ~${targetKm} km a quota ${targetElev}m...`, 0);
-        const res = await findBestContourRoute(pStart, pEnd, targetElev, tolElev, targetKm, loopType);
-
-        if (res.error || !res.evalData) {
-          showStatus(res.error || 'Impossibile trovare un sentiero valido a questa quota', 4500);
-          return;
-        }
-
+      } else if (res.evalData) {
         state.waypoints = res.evalData.waypoints;
         await rebuildRoute(res.evalData);
       }
@@ -1613,7 +1745,7 @@
         const avgElev = Math.round(state.elevations.reduce((a, b) => a + b, 0) / state.elevations.length);
         showStatus(
           `Percorso ${state.stats.dist.toFixed(1)} km • Quota ${state.stats.min}–${state.stats.max}m (media ${avgElev}m)`,
-          4500
+          4800
         );
       }
 
