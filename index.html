@@ -351,11 +351,20 @@
       cursor: pointer;
       transition: all 0.15s;
       margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
 
     .preset-item:hover {
       border-color: var(--primary);
       background: var(--primary-soft);
+    }
+
+    .preset-info {
+      flex: 1;
+      min-width: 0;
     }
 
     .preset-title {
@@ -367,6 +376,18 @@
     .preset-meta {
       font-size: 0.74rem;
       color: var(--text-muted);
+    }
+
+    .preset-tag {
+      display: inline-block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      background: #dcfce7;
+      color: #166534;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-right: 5px;
+      vertical-align: middle;
     }
 
     .alt-box {
@@ -565,7 +586,7 @@
     <div class="brand">
       <div class="brand-icon">⛰️</div>
       <div>TrailPlanner <span style="color:#4ade80;">Pro</span></div>
-      <span class="badge">Grafo Sentieri CAI</span>
+      <span class="badge">Pisogne • Sentieri CAI</span>
     </div>
     <div class="header-actions">
       <button class="btn btn-dark btn-sm" id="btnLocate" title="Centra sulla mia posizione GPS">📍 GPS</button>
@@ -581,7 +602,7 @@
       <div class="tabs">
         <button class="tab-btn active" data-tab="tab-plan">1. Traccia & Dati</button>
         <button class="tab-btn" data-tab="tab-guide">2. Da Indicazioni</button>
-        <button class="tab-btn" data-tab="tab-presets">3. Itinerari</button>
+        <button class="tab-btn" data-tab="tab-presets">3. Itinerari (<span id="savedBadgeCount">0</span>)</button>
       </div>
 
       <!-- TAB 1: TRACCIA & DATI -->
@@ -589,7 +610,7 @@
         <div class="card">
           <div class="card-title">Cerca Località, Rifugio o Cima</div>
           <div class="input-group" style="margin-bottom:0;">
-            <input type="text" id="searchInput" placeholder="Es. Cortina d'Ampezzo, Rifugio Lagazuoi..." />
+            <input type="text" id="searchInput" placeholder="Es. Pisogne, Monte Guglielmo, Zone..." />
             <button class="btn btn-primary btn-sm" id="btnSearch">Cerca</button>
           </div>
         </div>
@@ -608,6 +629,18 @@
             <button class="btn btn-secondary btn-sm" id="btnLoop">🔄 Chiudi Anello</button>
             <button class="btn btn-secondary btn-sm" id="btnReverse">⇄ Inverti Senso</button>
             <button class="btn btn-danger-soft btn-sm" id="btnClear">🗑️ Azzera Tutto</button>
+          </div>
+        </div>
+
+        <!-- SALVA PERCORSO NEGLI ITINERARI -->
+        <div class="card" style="background:#f0fdf4; border-color:#86efac;">
+          <div class="card-title" style="color:#15803d;">
+            <span>💾 Salva negli Itinerari</span>
+            <span style="font-weight:500; text-transform:none;">Memoria locale</span>
+          </div>
+          <div class="input-group" style="margin-bottom:0;">
+            <input type="text" id="saveRouteName" placeholder="Nome percorso (es. Anello Val Palot)" />
+            <button class="btn btn-primary btn-sm" id="btnSaveRoute">Salva</button>
           </div>
         </div>
 
@@ -655,7 +688,7 @@
           </div>
           <div class="waypoint-list" id="waypointList">
             <div style="font-size:0.78rem; color:var(--text-muted); text-align:center; padding:10px;">
-              Tocca la mappa per inserire il punto di partenza e costruire il tuo percorso trail.
+              Tocca la mappa attorno a Pisogne per inserire il punto di partenza e costruire il tuo percorso trail.
             </div>
           </div>
         </div>
@@ -678,7 +711,7 @@
           <!-- Campi dedicati al Periplo Vetta -->
           <div id="periploFields">
             <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Vetta / Cima da aggirare *</label>
-            <input type="text" id="dirPeakName" placeholder="Es. Monte Gennaro, Sassolungo, Monte Pelmo..." style="margin-bottom:8px;" />
+            <input type="text" id="dirPeakName" placeholder="Es. Monte Guglielmo, Corna Trentapassi..." style="margin-bottom:8px;" />
 
             <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Punto di partenza / Rifugio di accesso (Opzionale)</label>
             <input type="text" id="dirPeakAccess" placeholder="Vuoto = chiude l'anello direttamente sui sentieri in quota" style="margin-bottom:10px;" />
@@ -687,13 +720,13 @@
           <!-- Campi standard mezza costa -->
           <div id="standardFields" style="display:none;">
             <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Partenza *</label>
-            <input type="text" id="dirStart" placeholder="Es. Rifugio Auronzo, Passo Sella..." style="margin-bottom:8px;" />
+            <input type="text" id="dirStart" placeholder="Es. Pisogne, Val Palot, Zone..." style="margin-bottom:8px;" />
 
             <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Passaggio / Rifugio (Opzionale)</label>
-            <input type="text" id="dirVia" placeholder="Es. Rifugio Lavaredo" style="margin-bottom:8px;" />
+            <input type="text" id="dirVia" placeholder="Es. Rifugio Almici" style="margin-bottom:8px;" />
 
             <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Arrivo (Opzionale — vuoto = anello/A-R a quota)</label>
-            <input type="text" id="dirEnd" placeholder="Es. Rifugio Locatelli oppure vuoto" style="margin-bottom:10px;" />
+            <input type="text" id="dirEnd" placeholder="Es. Croce di Marone oppure vuoto" style="margin-bottom:10px;" />
           </div>
 
           <!-- SEZIONE QUOTA TARGET & DISTANZA -->
@@ -745,10 +778,18 @@
         </div>
       </div>
 
-      <!-- TAB 3: ITINERARI PRONTI -->
+      <!-- TAB 3: ITINERARI SALVATI & PREIMPOSTATI -->
       <div class="tab-content" id="tab-presets">
         <div class="card">
-          <div class="card-title">Itinerari Trail Pronti all'Uso</div>
+          <div class="card-title">
+            <span>I Miei Itinerari Salvati</span>
+            <span id="customSavedCount" style="color:var(--primary);">0 salvati</span>
+          </div>
+          <div id="customPresetsContainer"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Itinerari Consigliati (Pisogne & Alpi)</div>
           <div id="presetsContainer"></div>
         </div>
       </div>
@@ -793,6 +834,8 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
   <script>
+    const STORAGE_KEY = 'trailplanner_saved_routes_v1';
+
     const state = {
       waypoints: [],
       routeCoords: [],
@@ -804,7 +847,9 @@
       stats: { dist: 0, gain: 0, loss: 0, min: null, max: null }
     };
 
-    const map = L.map('map', { zoomControl: true }).setView([46.6187, 12.2955], 13);
+    // Coordinate Pisogne (BS) - Lago d'Iseo / Val Camonica
+    const PISOGNE_COORDS = [45.8075, 10.1078];
+    const map = L.map('map', { zoomControl: true }).setView(PISOGNE_COORDS, 13);
 
     const baseLayers = {
       osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -969,7 +1014,6 @@
       const key = `${centerLat.toFixed(2)}_${centerLng.toFixed(2)}_${Math.round(radiusMeters)}`;
       if (trailGraphCache.has(key)) return trailGraphCache.get(key);
 
-      // Scarica esclusivamente sentieri escursionistici, mulattiere e carrarecce montane (no strade statali/provinciali)
       const query = `[out:json][timeout:18];
         (
           way(around:${Math.round(radiusMeters)},${centerLat.toFixed(5)},${centerLng.toFixed(5)})["highway"~"^(path|footway|track|bridleway|steps|via_ferrata)$"];
@@ -978,8 +1022,8 @@
         out body qt;`;
 
       const data = await fetchOverpassQuery(query);
-      const nodes = new Map(); // id -> {id, lat, lng, elev}
-      const adj = new Map();   // id -> [{to, dist}]
+      const nodes = new Map();
+      const adj = new Map();
 
       if (data && Array.isArray(data.elements)) {
         for (const el of data.elements) {
@@ -1005,7 +1049,6 @@
         }
       }
 
-      // Collega nodi sentiero vicinissimi (< 35m) che non condividono lo stesso ID nodo OSM (incroci tra way diverse)
       const nodeArr = Array.from(nodes.values());
       for (let i = 0; i < nodeArr.length; i++) {
         for (let j = i + 1; j < nodeArr.length; j++) {
@@ -1037,7 +1080,6 @@
       return best;
     }
 
-    // Dijkstra sul grafo dei sentieri con penalità opzionale se il sentiero si allontana dalla quota target
     function shortestTrailPath(graph, startId, goalId, targetElev = null, tolElev = 180) {
       if (startId === goalId) {
         const n = graph.nodes.get(startId);
@@ -1047,7 +1089,6 @@
       const distMap = new Map();
       const prevMap = new Map();
       const visited = new Set();
-      // Min-heap semplice tramite array ordinato (grafo locale < 15.000 nodi, < 15ms)
       const pq = [{ id: startId, cost: 0 }];
       distMap.set(startId, 0);
 
@@ -1093,7 +1134,6 @@
       return coords;
     }
 
-    // Calcola tratta tra due waypoint usando il grafo reale dei sentieri OSM
     async function fetchSegmentRoute(wpA, wpB, targetElev = null, tolElev = 180) {
       const directDist = haversineKm(wpA.lat, wpA.lng, wpB.lat, wpB.lng);
       if (state.routingMode === 'free' || directDist < 0.08) {
@@ -1116,7 +1156,6 @@
         }
       }
 
-      // Fallback sicuro in linea retta (MAI OSRM urbano che scende nel fondovalle)
       return densifySegment([wpA.lat, wpA.lng], [wpB.lat, wpB.lng]);
     }
 
@@ -1292,7 +1331,7 @@
 
       if (state.waypoints.length === 0) {
         list.innerHTML = `<div style="font-size:0.78rem; color:var(--text-muted); text-align:center; padding:10px;">
-          Tocca la mappa per inserire il punto di partenza e costruire il tuo percorso trail.
+          Tocca la mappa attorno a Pisogne per inserire il punto di partenza e costruire il tuo percorso trail.
         </div>`;
         return;
       }
@@ -1362,6 +1401,105 @@
       rebuildRoute();
     });
 
+    // --- GESTIONE SALVATAGGIO ITINERARI IN LOCALSTORAGE ---
+    function loadSavedRoutes() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function persistSavedRoutes(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      renderSavedRoutes();
+    }
+
+    document.getElementById('btnSaveRoute').addEventListener('click', () => {
+      if (state.routeCoords.length < 2 || state.waypoints.length < 2) {
+        showStatus('Crea prima un percorso da salvare!');
+        return;
+      }
+
+      const nameInput = document.getElementById('saveRouteName');
+      const customName = nameInput.value.trim() ||
+        `Percorso ${state.stats.dist.toFixed(1)} km (D+ ${state.stats.gain}m)`;
+
+      const savedList = loadSavedRoutes();
+      const newEntry = {
+        id: 'route_' + Date.now(),
+        title: customName,
+        meta: `${state.stats.dist.toFixed(2)} km • D+ ${state.stats.gain}m • Quota ${state.stats.min ?? '--'}–${state.stats.max ?? '--'}m`,
+        date: new Date().toLocaleDateString('it-IT'),
+        targetElevation: state.targetElevation,
+        peak: state.peakCenter,
+        points: JSON.parse(JSON.stringify(state.waypoints)),
+        precomputed: {
+          waypoints: JSON.parse(JSON.stringify(state.waypoints)),
+          combined: state.routeCoords,
+          cum: state.cumDistances,
+          dist: state.stats.dist,
+          elevations: state.elevations
+        }
+      };
+
+      savedList.unshift(newEntry);
+      persistSavedRoutes(savedList);
+      nameInput.value = '';
+      showStatus(`Itinerario "${customName}" salvato nella sezione 3. Itinerari!`);
+    });
+
+    window.deleteSavedRoute = function(e, id) {
+      e.stopPropagation();
+      const updated = loadSavedRoutes().filter(item => item.id !== id);
+      persistSavedRoutes(updated);
+      showStatus('Itinerario eliminato');
+    };
+
+    function renderSavedRoutes() {
+      const container = document.getElementById('customPresetsContainer');
+      const savedList = loadSavedRoutes();
+      document.getElementById('savedBadgeCount').textContent = savedList.length;
+      document.getElementById('customSavedCount').textContent = `${savedList.length} salvati`;
+
+      if (savedList.length === 0) {
+        container.innerHTML = `<div style="font-size:0.78rem; color:var(--text-muted); text-align:center; padding:10px;">
+          Nessun percorso salvato. Traccia un itinerario nella scheda <strong>1. Traccia & Dati</strong> e premi <strong>Salva</strong>.
+        </div>`;
+        return;
+      }
+
+      container.innerHTML = '';
+      savedList.forEach((item) => {
+        const div = document.createElement('div');
+        div.className = 'preset-item';
+        div.innerHTML = `
+          <div class="preset-info">
+            <div class="preset-title"><span class="preset-tag">SALVATO</span>${item.title}</div>
+            <div class="preset-meta">${item.meta} • ${item.date || ''}</div>
+          </div>
+          <button class="btn btn-danger-soft btn-sm" style="padding:4px 8px;" title="Elimina" onclick="deleteSavedRoute(event, '${item.id}')">🗑️</button>
+        `;
+        div.addEventListener('click', async () => {
+          state.targetElevation = item.targetElevation ?? null;
+          state.peakCenter = item.peak || null;
+          state.waypoints = JSON.parse(JSON.stringify(item.points));
+          if (item.precomputed && item.precomputed.combined && item.precomputed.combined.length > 1) {
+            await rebuildRoute(item.precomputed);
+          } else {
+            await rebuildRoute();
+          }
+          if (state.routeCoords.length > 1) {
+            map.fitBounds(routePolyline.getBounds(), { padding: [40, 40] });
+          }
+          document.querySelector('[data-tab="tab-plan"]').click();
+          showStatus(`Caricato: ${item.title}`);
+        });
+        container.appendChild(div);
+      });
+    }
+
     async function geocodePlace(query) {
       const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`;
       const res = await fetch(url, { headers: { 'Accept-Language': 'it' } });
@@ -1393,11 +1531,10 @@
       if (e.key === 'Enter') document.getElementById('btnSearch').click();
     });
 
-    // --- ALGORITMO PERIPLO VETTA SU GRAFO SENTIERI REALI (ZERO STRADE DI FONDOVALLE) ---
+    // --- ALGORITMO PERIPLO VETTA SU GRAFO SENTIERI REALI ---
     async function buildPeakPeriploRoute(peakPt, accessPt, targetElev, tolElev, maxRadiusKm) {
       const sectorNames = ['Nord', 'Nord-Est', 'Est', 'Sud-Est', 'Sud', 'Sud-Ovest', 'Ovest', 'Nord-Ovest'];
 
-      // 1. Costruisci il grafo completo dei sentieri attorno alla vetta entro maxRadiusKm
       const graph = await getTrailGraph(peakPt.lat, peakPt.lng, maxRadiusKm * 1000);
       if (graph.nodeArr.length < 10) {
         return {
@@ -1405,7 +1542,6 @@
         };
       }
 
-      // 2. Seleziona fino a 95 nodi sentiero ben distribuiti attorno alla cima per misurarne la quota reale
       const filteredNodes = graph.nodeArr.filter(n => {
         const d = haversineKm(peakPt.lat, peakPt.lng, n.lat, n.lng);
         return d >= 0.25 && d <= maxRadiusKm;
@@ -1426,7 +1562,6 @@
         n.sector = Math.floor(((n.deg + 22.5) % 360) / 45);
       });
 
-      // Propaga la quota stimata anche ai nodi vicini del grafo per guidare Dijkstra lungo l'isoipsa
       for (const n of graph.nodeArr) {
         if (n.elev === null) {
           let nearest = sampledNodes[0];
@@ -1439,7 +1574,6 @@
         }
       }
 
-      // 3. Per ciascuno degli 8 versanti attorno alla vetta, seleziona il nodo sentiero più vicino alla quota target e alla cima
       const ringNodes = [];
       for (let sIdx = 0; sIdx < 8; sIdx++) {
         const sectorCandidates = sampledNodes
@@ -1496,7 +1630,6 @@
         ];
       }
 
-      // 4. Collega i punti dell'anello ESCLUSIVAMENTE sui sentieri del grafo locale
       let combined = [];
       for (let i = 0; i < orderedWaypoints.length - 1; i++) {
         const wA = orderedWaypoints[i];
@@ -1551,7 +1684,6 @@
         return { error: 'Nessun sentiero trovato entro 1 km dal punto di partenza.' };
       }
 
-      // Campiona fino a 90 nodi del grafo per trovare quelli alla quota target
       const step = Math.max(1, Math.floor(graph.nodeArr.length / 90));
       const sampled = [];
       for (let i = 0; i < graph.nodeArr.length && sampled.length < 90; i += step) {
@@ -1565,7 +1697,6 @@
         n.distFromStart = haversineKm(startNode.lat, startNode.lng, n.lat, n.lng);
       });
 
-      // Propaga quote ai nodi intermedi
       for (const n of graph.nodeArr) {
         if (n.elev === null) {
           let nearest = sampled[0];
@@ -1637,7 +1768,6 @@
       const targetElevRaw = document.getElementById('dirTargetElev').value.trim();
       const tolElev = parseInt(document.getElementById('dirElevTol').value, 10) || 180;
 
-      // CASO 1: PERIPLO DI UNA VETTA A QUOTA PRESTABILITA
       if (modeType === 'periplo') {
         const peakQ = document.getElementById('dirPeakName').value.trim();
         const accessQ = document.getElementById('dirPeakAccess').value.trim();
@@ -1696,7 +1826,6 @@
         return;
       }
 
-      // CASO 2: PERCORSO A MEZZA COSTA / QUOTA TARGET
       state.peakCenter = null;
       const startQ = document.getElementById('dirStart').value.trim();
       const viaQ = document.getElementById('dirVia').value.trim();
@@ -1951,7 +2080,29 @@ ${trkpts}
       showStatus('File GPX scaricato!');
     });
 
+    // --- ITINERARI PREIMPOSTATI (CON ZONA PISOGNE / MONTE GUGLIELMO IN TESTA) ---
     const presets = [
+      {
+        title: 'Pisogne – Val Palot – Rifugio Almici (Monte Guglielmo)',
+        meta: 'Salita classica dalla Valle Camonica verso la vetta del Guglielmo',
+        peak: { lat: 45.7925, lng: 10.1636, name: 'Monte Guglielmo', elev: 1948 },
+        points: [
+          { lat: 45.8058, lng: 10.1455, name: 'Val Palot (Pisogne)' },
+          { lat: 45.7985, lng: 10.1565, name: 'Passabocche' },
+          { lat: 45.7918, lng: 10.1612, name: 'Rifugio Almici' },
+          { lat: 45.7925, lng: 10.1636, name: 'Monumento Redentore (Vetta)' }
+        ]
+      },
+      {
+        title: 'Pisogne – Punta Alta – Corna Trentapassi',
+        meta: 'Cresta panoramica sopra il Lago d’Iseo • Sentiero CAI 205',
+        peak: { lat: 45.7642, lng: 10.1045, name: 'Corna Trentapassi', elev: 1248 },
+        points: [
+          { lat: 45.7895, lng: 10.1052, name: 'Toline (Pisogne)' },
+          { lat: 45.7745, lng: 10.1038, name: 'Forcella del Zuf' },
+          { lat: 45.7642, lng: 10.1045, name: 'Corna Trentapassi' }
+        ]
+      },
       {
         title: 'Periplo Sassolungo (Dolomiti — 2250m)',
         meta: 'Giro completo attorno al gruppo del Sassolungo • Passo Sella',
@@ -1976,28 +2127,6 @@ ${trkpts}
           { lat: 46.6195, lng: 12.2858, name: 'Col Forcellina' },
           { lat: 46.6124, lng: 12.2956, name: 'Rifugio Auronzo' }
         ]
-      },
-      {
-        title: 'Balconata Val Ferret (Monte Bianco)',
-        meta: 'Sentiero alta via con vista sul massiccio del Bianco',
-        peak: null,
-        points: [
-          { lat: 45.8453, lng: 6.9768, name: 'Planpincieux' },
-          { lat: 45.8621, lng: 7.0012, name: 'Rifugio Bertone' },
-          { lat: 45.8814, lng: 7.0325, name: 'Rifugio Bonatti' },
-          { lat: 45.8752, lng: 7.0465, name: 'Lavachey' }
-        ]
-      },
-      {
-        title: 'Campo Imperatore - Rif. Duca degli Abruzzi (Gran Sasso)',
-        meta: 'Salita tecnica in cresta sull’Appennino',
-        peak: null,
-        points: [
-          { lat: 42.4426, lng: 13.5588, name: 'Campo Imperatore' },
-          { lat: 42.4498, lng: 13.5515, name: 'Rif. Duca degli Abruzzi' },
-          { lat: 42.4562, lng: 13.5621, name: 'Sella di Monte Aquila' },
-          { lat: 42.4426, lng: 13.5588, name: 'Campo Imperatore' }
-        ]
       }
     ];
 
@@ -2005,7 +2134,7 @@ ${trkpts}
     presets.forEach((p) => {
       const div = document.createElement('div');
       div.className = 'preset-item';
-      div.innerHTML = `<div class="preset-title">${p.title}</div><div class="preset-meta">${p.meta}</div>`;
+      div.innerHTML = `<div class="preset-info"><div class="preset-title">${p.title}</div><div class="preset-meta">${p.meta}</div></div>`;
       div.addEventListener('click', async () => {
         state.targetElevation = null;
         state.peakCenter = p.peak || null;
@@ -2019,6 +2148,8 @@ ${trkpts}
       presetsContainer.appendChild(div);
     });
 
+    // Inizializza lista itinerari salvati e grafico
+    renderSavedRoutes();
     setTimeout(() => drawElevationChart(), 200);
   </script>
 </body>
