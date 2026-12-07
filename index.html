@@ -302,7 +302,6 @@
       display: block;
     }
 
-    /* Progress bar download offline */
     .progress-wrap {
       display: none;
       margin-top: 8px;
@@ -777,7 +776,7 @@
         <div class="card">
           <div class="card-title">Genera Percorso da Indicazioni</div>
           <p style="font-size:0.77rem; color:var(--text-muted); margin-bottom:10px; line-height:1.4;">
-            Calcola il percorso direttamente sul <strong>grafo reale dei sentieri escursionistici OSM/CAI</strong> (funziona anche senza campo usando le zone offline salvate).
+            Calcola il percorso esclusivamente lungo la <strong>rete connessa dei sentieri CAI e strade forestali reali</strong> attorno alla vetta.
           </p>
 
           <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Modalità di generazione</label>
@@ -791,12 +790,12 @@
             <input type="text" id="dirPeakName" placeholder="Es. Monte Guglielmo, Corna Trentapassi..." style="margin-bottom:8px;" />
 
             <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Punto di partenza / Rifugio di accesso (Opzionale)</label>
-            <input type="text" id="dirPeakAccess" placeholder="Vuoto = chiude l'anello direttamente sui sentieri in quota" style="margin-bottom:10px;" />
+            <input type="text" id="dirPeakAccess" placeholder="Es. Croce di Marone, Val Palot..." style="margin-bottom:10px;" />
           </div>
 
           <div id="standardFields" style="display:none;">
             <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Partenza *</label>
-            <input type="text" id="dirStart" placeholder="Es. Pisogne, Val Palot, Zone..." style="margin-bottom:8px;" />
+            <input type="text" id="dirStart" placeholder="Es. Pisogne, Val Palot, Croce di Marone..." style="margin-bottom:8px;" />
 
             <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Passaggio / Rifugio (Opzionale)</label>
             <input type="text" id="dirVia" placeholder="Es. Rifugio Almici" style="margin-bottom:8px;" />
@@ -815,18 +814,18 @@
               <div>
                 <label style="font-size:0.71rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Tolleranza quota</label>
                 <select id="dirElevTol">
-                  <option value="100">Stretta (±100 m)</option>
-                  <option value="180" selected>Media (±180 m)</option>
-                  <option value="300">Ampia (±300 m)</option>
+                  <option value="120">Stretta (±120 m)</option>
+                  <option value="200" selected>Media (±200 m)</option>
+                  <option value="320">Ampia (±320 m)</option>
                 </select>
               </div>
             </div>
             <div style="margin-top:8px;" id="periploExtraRow">
               <label style="font-size:0.71rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Distanza massima dalla vetta (raggio sentieri)</label>
               <select id="dirPeakMaxRadius">
-                <option value="2.5">Stretto (entro 2.5 km dalla cima)</option>
-                <option value="4.0" selected>Ravvicinato (entro 4 km dalla cima)</option>
-                <option value="6.0">Medio (entro 6 km dalla cima)</option>
+                <option value="3.0">Stretto (entro 3 km dalla cima)</option>
+                <option value="4.5">Ravvicinato (entro 4.5 km dalla cima)</option>
+                <option value="6.0" selected>Medio (entro 6 km dalla cima)</option>
               </select>
             </div>
             <div class="two-cols" style="margin-top:8px; display:none;" id="contourExtraRow">
@@ -860,7 +859,7 @@
             <span>📥 Scarica Zona Offline (Mappe + Sentieri CAI)</span>
           </div>
           <p style="font-size:0.76rem; color:#166534; margin-bottom:9px; line-height:1.4;">
-            Salva nella memoria del dispositivo sia il <strong>grafo vettoriale dei sentieri CAI</strong> (con quote reali) sia i <strong>riquadri cartografici</strong> dell'area centrata sulla mappa per tracciare percorsi e usare il GPS in montagna senza internet.
+            Salva nella memoria del dispositivo sia il <strong>grafo vettoriale dei sentieri CAI</strong> (con quote reali) sia i <strong>riquadri cartografici</strong> dell'area centrata sulla mappa.
           </p>
 
           <label style="font-size:0.72rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Nome zona offline</label>
@@ -963,18 +962,14 @@
     const IDB_NAME = 'TrailPlannerOfflineDB';
     const IDB_VERSION = 1;
 
-    // --- DATABASE LOCALE INDEXEDDB PER MAPPE E GRAFO SENTIERI CAI OFFLINE ---
+    // --- DATABASE LOCALE INDEXEDDB ---
     function openOfflineDB() {
       return new Promise((resolve, reject) => {
         const req = indexedDB.open(IDB_NAME, IDB_VERSION);
         req.onupgradeneeded = (e) => {
           const db = e.target.result;
-          if (!db.objectStoreNames.contains('tiles')) {
-            db.createObjectStore('tiles'); // key: url, value: Blob
-          }
-          if (!db.objectStoreNames.contains('zones')) {
-            db.createObjectStore('zones', { keyPath: 'id' }); // metadata + grafo sentieri CAI
-          }
+          if (!db.objectStoreNames.contains('tiles')) db.createObjectStore('tiles');
+          if (!db.objectStoreNames.contains('zones')) db.createObjectStore('zones', { keyPath: 'id' });
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
@@ -1039,7 +1034,6 @@
       });
     }
 
-    // TileLayer Leaflet con lettura prioritaria da IndexedDB offline e caching automatico online
     const OfflineCachedTileLayer = L.TileLayer.extend({
       createTile: function(coords, done) {
         const tile = document.createElement('img');
@@ -1066,7 +1060,6 @@
       }
     });
 
-    // Indicatore stato rete Online / Offline
     function updateNetworkBadge() {
       const badge = document.getElementById('netStatusBadge');
       if (navigator.onLine) {
@@ -1094,7 +1087,6 @@
       trimStartIdx: null
     };
 
-    // Coordinate Pisogne (BS) - Lago d'Iseo / Val Camonica
     const PISOGNE_COORDS = [45.8075, 10.1078];
     const map = L.map('map', { zoomControl: true }).setView(PISOGNE_COORDS, 13);
 
@@ -1222,7 +1214,7 @@
         document.querySelectorAll('.mode-pill').forEach(p => p.classList.remove('active'));
         pill.classList.add('active');
         state.routingMode = pill.dataset.mode;
-        showStatus(state.routingMode === 'trail' ? 'Modalità: Sentieri CAI (online + offline)' : 'Modalità: Traccia libera punto-punto');
+        showStatus(state.routingMode === 'trail' ? 'Modalità: Sentieri CAI (grafo connesso)' : 'Modalità: Traccia libera punto-punto');
       });
     });
 
@@ -1373,13 +1365,6 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    function offsetLatLng(lat, lng, distKm, bearingDeg) {
-      const brng = bearingDeg * Math.PI / 180;
-      const dLat = (distKm * Math.cos(brng)) / 111.32;
-      const dLng = (distKm * Math.sin(brng)) / (111.32 * Math.cos(lat * Math.PI / 180));
-      return { lat: lat + dLat, lng: lng + dLng };
-    }
-
     function bearingDegBetween(lat1, lon1, lat2, lon2) {
       const y = Math.sin((lon2 - lon1) * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180);
       const x = Math.cos(lat1 * Math.PI / 180) * Math.sin(lat2 * Math.PI / 180) -
@@ -1399,9 +1384,65 @@
       return pts;
     }
 
-    // --- MOTORE DI ROUTING ESCURSIONISTICO (ONLINE + GRAFI OFFLINE SALVATI IN INDEXEDDB) ---
+    // --- GRAFO SENTIERI CONNESSO CON GRIGLIA SPAZIALE E CUCITURA AUTOMATICA ---
     const trailGraphCache = new Map();
-    let offlineZonesMemory = []; // Zone caricate da IndexedDB con i relativi grafi sentieri CAI
+    let offlineZonesMemory = [];
+
+    // Collega nodi sentiero vicini (fino a 220m, es. attraversamenti di radure, malghe, passi) usando griglia spaziale O(N)
+    function stitchGraphGaps(nodes, adj, nodeArr) {
+      const cellSize = 0.0025; // ~270m
+      const grid = new Map();
+
+      for (const n of nodeArr) {
+        const gx = Math.floor(n.lng / cellSize);
+        const gy = Math.floor(n.lat / cellSize);
+        const gk = `${gx}_${gy}`;
+        if (!grid.has(gk)) grid.set(gk, []);
+        grid.get(gk).push(n);
+      }
+
+      for (const n of nodeArr) {
+        const gx = Math.floor(n.lng / cellSize);
+        const gy = Math.floor(n.lat / cellSize);
+        const existingNeighbors = new Set((adj.get(n.id) || []).map(e => e.to));
+
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dy = -1; dy <= 1; dy++) {
+            const bucket = grid.get(`${gx + dx}_${gy + dy}`);
+            if (!bucket) continue;
+            for (const other of bucket) {
+              if (other.id <= n.id || existingNeighbors.has(other.id)) continue;
+              const d = haversineKm(n.lat, n.lng, other.lat, other.lng);
+              if (d > 0 && d <= 0.22) {
+                // Penalità lieve (1.6x) sui raccordi < 220m per preferire sempre il sentiero continuo quando c'è
+                const bridgePenalty = d <= 0.04 ? d : d * 1.6;
+                adj.get(n.id).push({ to: other.id, dist: bridgePenalty });
+                adj.get(other.id).push({ to: n.id, dist: bridgePenalty });
+                existingNeighbors.add(other.id);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Estrae tutti gli ID dei nodi raggiungibili da startId (BFS) per garantire che i waypoint siano sulla stessa rete connessa
+    function getConnectedComponentIds(graph, startId) {
+      const visited = new Set([startId]);
+      const queue = [startId];
+      let head = 0;
+      while (head < queue.length) {
+        const curr = queue[head++];
+        const neighbors = graph.adj.get(curr) || [];
+        for (const edge of neighbors) {
+          if (!visited.has(edge.to)) {
+            visited.add(edge.to);
+            queue.push(edge.to);
+          }
+        }
+      }
+      return visited;
+    }
 
     function hydrateGraphFromSerialized(serialized) {
       const nodes = new Map();
@@ -1413,7 +1454,9 @@
       for (const [fromId, edges] of serialized.adj) {
         adj.set(fromId, edges);
       }
-      return { nodes, adj, nodeArr: Array.from(nodes.values()), isOffline: true };
+      const nodeArr = Array.from(nodes.values());
+      stitchGraphGaps(nodes, adj, nodeArr);
+      return { nodes, adj, nodeArr, isOffline: true };
     }
 
     function serializeGraphForStorage(graph) {
@@ -1423,7 +1466,6 @@
       };
     }
 
-    // Cerca prima tra le zone offline scaricate sul telefono se coprono l'area richiesta
     function findMatchingOfflineGraph(centerLat, centerLng) {
       for (const z of offlineZonesMemory) {
         const distFromZoneCenter = haversineKm(centerLat, centerLng, z.centerLat, z.centerLng);
@@ -1444,7 +1486,7 @@
       for (const ep of endpoints) {
         try {
           const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 16000);
+          const timer = setTimeout(() => controller.abort(), 18000);
           const res = await fetch(ep, {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
@@ -1464,7 +1506,6 @@
     }
 
     async function getTrailGraph(centerLat, centerLng, radiusMeters, forceFresh = false) {
-      // 1. Controlla se l'area è già stata scaricata per l'uso offline
       if (!forceFresh) {
         const offlineG = findMatchingOfflineGraph(centerLat, centerLng);
         if (offlineG && offlineG.nodeArr.length > 0) {
@@ -1516,27 +1557,18 @@
       }
 
       const nodeArr = Array.from(nodes.values());
-      for (let i = 0; i < nodeArr.length; i++) {
-        for (let j = i + 1; j < nodeArr.length; j++) {
-          const dLat = Math.abs(nodeArr[i].lat - nodeArr[j].lat);
-          if (dLat > 0.0005) continue;
-          const d = haversineKm(nodeArr[i].lat, nodeArr[i].lng, nodeArr[j].lat, nodeArr[j].lng);
-          if (d > 0 && d < 0.045) {
-            adj.get(nodeArr[i].id).push({ to: nodeArr[j].id, dist: d });
-            adj.get(nodeArr[j].id).push({ to: nodeArr[i].id, dist: d });
-          }
-        }
-      }
+      stitchGraphGaps(nodes, adj, nodeArr);
 
-      const graph = { nodes, adj, nodeArr };
+      const graph = { nodes, adj, nodeArr, overpassOk: data !== null };
       if (nodeArr.length > 0) trailGraphCache.set(key, graph);
       return graph;
     }
 
-    function findNearestGraphNode(graph, lat, lng, maxSnapKm = 0.8) {
+    function findNearestGraphNode(graph, lat, lng, maxSnapKm = 1.0, allowedIds = null) {
       let best = null;
       let bestDist = maxSnapKm;
       for (const n of graph.nodeArr) {
+        if (allowedIds && !allowedIds.has(n.id)) continue;
         const d = haversineKm(lat, lng, n.lat, n.lng);
         if (d < bestDist) {
           bestDist = d;
@@ -1546,7 +1578,8 @@
       return best;
     }
 
-    function shortestTrailPath(graph, startId, goalId, targetElev = null, tolElev = 180) {
+    // Dijkstra ottimizzato con Min-Heap binario per calcolare percorsi istantanei su migliaia di nodi
+    function shortestTrailPath(graph, startId, goalId, targetElev = null, tolElev = 200) {
       if (startId === goalId) {
         const n = graph.nodes.get(startId);
         return [[n.lat, n.lng]];
@@ -1555,12 +1588,43 @@
       const distMap = new Map();
       const prevMap = new Map();
       const visited = new Set();
-      const pq = [{ id: startId, cost: 0 }];
+
+      // Binary Min-Heap
+      const heap = [{ id: startId, cost: 0 }];
+      const pushHeap = (item) => {
+        heap.push(item);
+        let idx = heap.length - 1;
+        while (idx > 0) {
+          const parent = (idx - 1) >> 1;
+          if (heap[parent].cost <= heap[idx].cost) break;
+          [heap[parent], heap[idx]] = [heap[idx], heap[parent]];
+          idx = parent;
+        }
+      };
+      const popHeap = () => {
+        const top = heap[0];
+        const last = heap.pop();
+        if (heap.length > 0) {
+          heap[0] = last;
+          let idx = 0;
+          while (true) {
+            let smallest = idx;
+            const l = (idx << 1) + 1;
+            const r = l + 1;
+            if (l < heap.length && heap[l].cost < heap[smallest].cost) smallest = l;
+            if (r < heap.length && heap[r].cost < heap[smallest].cost) smallest = r;
+            if (smallest === idx) break;
+            [heap[idx], heap[smallest]] = [heap[smallest], heap[idx]];
+            idx = smallest;
+          }
+        }
+        return top;
+      };
+
       distMap.set(startId, 0);
 
-      while (pq.length > 0) {
-        pq.sort((a, b) => a.cost - b.cost);
-        const { id: curr, cost } = pq.shift();
+      while (heap.length > 0) {
+        const { id: curr, cost } = popHeap();
         if (visited.has(curr)) continue;
         visited.add(curr);
         if (curr === goalId) break;
@@ -1574,7 +1638,7 @@
             if (toNode && toNode.elev !== null) {
               const diff = Math.abs(toNode.elev - targetElev);
               if (diff > tolElev) {
-                stepCost += edge.dist * (1 + ((diff - tolElev) / 40));
+                stepCost += edge.dist * (1.2 + ((diff - tolElev) / 35));
               }
             }
           }
@@ -1582,7 +1646,7 @@
           if (newCost < (distMap.get(edge.to) ?? Infinity)) {
             distMap.set(edge.to, newCost);
             prevMap.set(edge.to, curr);
-            pq.push({ id: edge.to, cost: newCost });
+            pushHeap({ id: edge.to, cost: newCost });
           }
         }
       }
@@ -1600,24 +1664,27 @@
       return coords;
     }
 
-    async function fetchSegmentRoute(wpA, wpB, targetElev = null, tolElev = 180) {
+    async function fetchSegmentRoute(wpA, wpB, targetElev = null, tolElev = 200) {
       const directDist = haversineKm(wpA.lat, wpA.lng, wpB.lat, wpB.lng);
-      if (state.routingMode === 'free' || directDist < 0.08) {
+      if (state.routingMode === 'free' || directDist < 0.06) {
         return densifySegment([wpA.lat, wpA.lng], [wpB.lat, wpB.lng]);
       }
 
       const midLat = (wpA.lat + wpB.lat) / 2;
       const midLng = (wpA.lng + wpB.lng) / 2;
-      const searchR = Math.max(3000, Math.min(8500, directDist * 1000 * 1.7));
+      const searchR = Math.max(3500, Math.min(9000, directDist * 1000 * 1.8));
       const graph = await getTrailGraph(midLat, midLng, searchR);
 
       if (graph.nodeArr.length > 0) {
-        const nA = findNearestGraphNode(graph, wpA.lat, wpA.lng, 0.9);
-        const nB = findNearestGraphNode(graph, wpB.lat, wpB.lng, 0.9);
-        if (nA && nB) {
-          const path = shortestTrailPath(graph, nA.id, nB.id, targetElev, tolElev);
-          if (path && path.length >= 2) {
-            return path;
+        const nA = findNearestGraphNode(graph, wpA.lat, wpA.lng, 1.0);
+        if (nA) {
+          const connected = getConnectedComponentIds(graph, nA.id);
+          const nB = findNearestGraphNode(graph, wpB.lat, wpB.lng, 1.0, connected);
+          if (nB) {
+            const path = shortestTrailPath(graph, nA.id, nB.id, targetElev, tolElev);
+            if (path && path.length >= 2) {
+              return path;
+            }
           }
         }
       }
@@ -1659,7 +1726,6 @@
       return null;
     }
 
-    // Recupera le quote da Open-Meteo se online, oppure dai nodi altimetrici salvati nelle zone offline
     async function getElevationsWithOfflineFallback(coords) {
       if (coords.length === 0) return [];
       if (navigator.onLine) {
@@ -1669,7 +1735,6 @@
         }
       }
 
-      // Fallback offline: interpola dal nodo altimetrico più vicino nelle zone salvate
       const allOfflineNodes = [];
       for (const z of offlineZonesMemory) {
         if (z.graph && z.graph.nodeArr) {
@@ -1694,7 +1759,7 @@
       return coords.map(() => 0);
     }
 
-    // --- DOWNLOAD & GESTIONE ZONE OFFLINE (MAPPE + SENTIERI CAI + QUOTE) ---
+    // --- DOWNLOAD & GESTIONE ZONE OFFLINE ---
     function latLngToTileXY(lat, lng, zoom) {
       const n = Math.pow(2, zoom);
       const x = Math.floor(((lng + 180) / 360) * n);
@@ -1745,10 +1810,8 @@
       progLabel.textContent = '1/3 Scaricamento rete sentieri CAI (Overpass)...';
 
       try {
-        // 1. Scarica il grafo vettoriale dei sentieri CAI
         const graph = await getTrailGraph(center.lat, center.lng, radiusKm * 1000, true);
 
-        // 2. Campiona le quote reali dei nodi sentiero (così il calcolo dislivello funziona anche offline!)
         progFill.style.width = '24%';
         progLabel.textContent = `2/3 Salvataggio quote altimetriche (${graph.nodeArr.length} nodi sentiero)...`;
 
@@ -1775,13 +1838,11 @@
           }
         }
 
-        // 3. Scarica i riquadri cartografici (OpenStreetMap + Sentieri CAI Waymarked)
         const tileUrls = computeTileUrlsForZone(center.lat, center.lng, radiusKm, maxZoom);
         const totalTiles = tileUrls.length;
         let downloaded = 0;
         let savedTilesCount = 0;
 
-        // Scarica a piccoli batch da 6 riquadri per non saturare la banda
         const batchSize = 6;
         for (let i = 0; i < totalTiles; i += batchSize) {
           const batch = tileUrls.slice(i, i + batchSize);
@@ -1861,7 +1922,6 @@
 
       container.innerHTML = '';
       zones.forEach((z) => {
-        // Disegna un discreto cerchio verde tratteggiato sulla mappa per indicare l'area disponibile offline
         L.circle([z.centerLat, z.centerLng], {
           radius: z.radiusKm * 1000,
           color: '#16a34a',
@@ -2117,7 +2177,7 @@
       rebuildRoute();
     });
 
-    // --- GESTIONE SALVATAGGIO ITINERARI IN LOCALSTORAGE ---
+    // --- GESTIONE SALVATAGGIO ITINERARI ---
     function loadSavedRoutes() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -2263,71 +2323,82 @@
       if (e.key === 'Enter') document.getElementById('btnSearch').click();
     });
 
-    // --- ALGORITMO PERIPLO VETTA SU GRAFO SENTIERI REALI (ONLINE + OFFLINE) ---
+    // --- ALGORITMO PERIPLO VETTA SU RETE CONNESSA DEI SENTIERI CAI (ZERO LINEE RETTE NEL VUOTO) ---
     async function buildPeakPeriploRoute(peakPt, accessPt, targetElev, tolElev, maxRadiusKm) {
       const sectorNames = ['Nord', 'Nord-Est', 'Est', 'Sud-Est', 'Sud', 'Sud-Ovest', 'Ovest', 'Nord-Ovest'];
 
-      const graph = await getTrailGraph(peakPt.lat, peakPt.lng, maxRadiusKm * 1000);
-      let sampledNodes = [];
-      let usingFallbackGrid = false;
-
-      if (graph.nodeArr.length >= 10) {
-        const filteredNodes = graph.nodeArr.filter(n => {
-          const d = haversineKm(peakPt.lat, peakPt.lng, n.lat, n.lng);
-          return d >= 0.25 && d <= maxRadiusKm;
-        });
-
-        const sampleStep = Math.max(1, Math.floor(filteredNodes.length / 95));
-        for (let i = 0; i < filteredNodes.length && sampledNodes.length < 95; i += sampleStep) {
-          sampledNodes.push(filteredNodes[i]);
-        }
+      // Scarica grafo leggermente più ampio (+1.5 km) per includere anche gli anelli esterni
+      const graph = await getTrailGraph(peakPt.lat, peakPt.lng, (maxRadiusKm + 1.5) * 1000);
+      if (graph.nodeArr.length < 15) {
+        return {
+          error: `Impossibile scaricare la rete dei sentieri attorno a ${peakPt.name} (server Overpass temporaneamente occupato). Riprova tra qualche secondo.`
+        };
       }
 
-      if (sampledNodes.length < 10) {
-        usingFallbackGrid = true;
-        const bearings = [0, 45, 90, 135, 180, 225, 270, 315];
-        for (const deg of bearings) {
-          for (let s = 1; s <= 11; s++) {
-            const r = 0.45 + ((maxRadiusKm - 0.45) * (s / 11));
-            const pt = offsetLatLng(peakPt.lat, peakPt.lng, r, deg);
-            sampledNodes.push({ id: null, lat: pt.lat, lng: pt.lng, elev: null });
-          }
-        }
+      // 1. Determina il nodo ancora di partenza sulla rete reale dei sentieri
+      let anchorNode = null;
+      if (accessPt) {
+        anchorNode = findNearestGraphNode(graph, accessPt.lat, accessPt.lng, 1.5);
+      }
+      if (!anchorNode) {
+        anchorNode = findNearestGraphNode(graph, peakPt.lat, peakPt.lng, maxRadiusKm);
+      }
+      if (!anchorNode) {
+        return { error: `Nessun sentiero trovato vicino al punto di partenza attorno a ${peakPt.name}.` };
       }
 
-      // Usa quote già presenti nei nodi offline oppure interrogazione online
+      // 2. Calcola la componente connessa principale raggiungibile dal punto di partenza:
+      // in questo modo OGNI tappa selezionata è garantita essere collegata via sentiero reale!
+      const reachableIds = getConnectedComponentIds(graph, anchorNode.id);
+
+      const candidatePool = graph.nodeArr.filter(n => {
+        if (!reachableIds.has(n.id)) return false;
+        const d = haversineKm(peakPt.lat, peakPt.lng, n.lat, n.lng);
+        return d >= 0.3 && d <= maxRadiusKm + 0.6;
+      });
+
+      if (candidatePool.length < 12) {
+        return {
+          error: `La rete di sentieri collegata a ${accessPt ? accessPt.name : peakPt.name} ha pochi tratti nel raggio scelto. Prova ad aumentare il raggio a 6 km.`
+        };
+      }
+
+      // 3. Campiona 95 nodi della componente connessa su tutti gli 8 versanti per leggerne le quote reali
+      const sampleStep = Math.max(1, Math.floor(candidatePool.length / 95));
+      const sampledNodes = [];
+      for (let i = 0; i < candidatePool.length && sampledNodes.length < 95; i += sampleStep) {
+        sampledNodes.push(candidatePool[i]);
+      }
+
       const needsElevation = sampledNodes.some(n => n.elev === null || n.elev === undefined);
       if (needsElevation) {
         const elevs = await getElevationsWithOfflineFallback(sampledNodes.map(n => [n.lat, n.lng]));
         sampledNodes.forEach((n, i) => { n.elev = elevs[i]; });
       }
 
-      sampledNodes.forEach((n) => {
+      // Propaga le quote a tutti i nodi della componente connessa (griglia spaziale veloce)
+      for (const n of candidatePool) {
+        if (n.elev === null || n.elev === undefined) {
+          let nearest = sampledNodes[0];
+          let minD = Infinity;
+          for (const s of sampledNodes) {
+            const d = Math.abs(n.lat - s.lat) + Math.abs(n.lng - s.lng);
+            if (d < minD) { minD = d; nearest = s; }
+          }
+          n.elev = nearest ? nearest.elev : targetElev;
+        }
         n.diff = Math.abs(n.elev - targetElev);
         n.deg = bearingDegBetween(peakPt.lat, peakPt.lng, n.lat, n.lng);
         n.radius = haversineKm(peakPt.lat, peakPt.lng, n.lat, n.lng);
         n.sector = Math.floor(((n.deg + 22.5) % 360) / 45);
-      });
-
-      if (!usingFallbackGrid) {
-        for (const n of graph.nodeArr) {
-          if (n.elev === null) {
-            let nearest = sampledNodes[0];
-            let minD = Infinity;
-            for (const s of sampledNodes) {
-              const d = Math.abs(n.lat - s.lat) + Math.abs(n.lng - s.lng);
-              if (d < minD) { minD = d; nearest = s; }
-            }
-            n.elev = nearest ? nearest.elev : targetElev;
-          }
-        }
       }
 
+      // 4. Per ciascuno degli 8 versanti, sceglie un nodo sentiero REALE nella rete connessa vicino alla quota target
       const ringNodes = [];
       for (let sIdx = 0; sIdx < 8; sIdx++) {
-        const sectorCandidates = sampledNodes
-          .filter(m => m.sector === sIdx && m.diff <= tolElev + 90)
-          .sort((a, b) => (a.diff + a.radius * 22) - (b.diff + b.radius * 22));
+        const sectorCandidates = candidatePool
+          .filter(m => m.sector === sIdx && m.diff <= tolElev + 120)
+          .sort((a, b) => (a.diff + a.radius * 20) - (b.diff + b.radius * 20));
 
         if (sectorCandidates.length > 0) {
           const best = sectorCandidates[0];
@@ -2344,7 +2415,7 @@
 
       if (ringNodes.length < 3) {
         return {
-          error: `Non ci sono versanti attorno a ${peakPt.name} alla quota ${targetElev}m (±${tolElev}m). Prova a variare la quota o aumentare la tolleranza.`
+          error: `Nessun sentiero connesso trovato attorno a ${peakPt.name} alla quota ${targetElev}m (±${tolElev}m). Prova ad aumentare la tolleranza quota.`
         };
       }
 
@@ -2352,11 +2423,7 @@
 
       let orderedWaypoints = [];
       if (accessPt) {
-        const accessNode = !usingFallbackGrid ? findNearestGraphNode(graph, accessPt.lat, accessPt.lng, 1.2) : null;
-        const startAnchor = accessNode
-          ? { id: accessNode.id, lat: accessNode.lat, lng: accessNode.lng, name: accessPt.name }
-          : { id: null, lat: accessPt.lat, lng: accessPt.lng, name: accessPt.name };
-
+        const startAnchor = { id: anchorNode.id, lat: anchorNode.lat, lng: anchorNode.lng, name: accessPt.name };
         const accessBearing = bearingDegBetween(peakPt.lat, peakPt.lng, startAnchor.lat, startAnchor.lng);
         let bestIdx = 0;
         let minAng = 360;
@@ -2379,20 +2446,19 @@
         ];
       }
 
+      // 5. Collega tutti i vertici esclusivamente tramite Dijkstra sui sentieri reali (poiché sono tutti nella stessa componente connessa, il percorso sui sentieri è garantito!)
       let combined = [];
       for (let i = 0; i < orderedWaypoints.length - 1; i++) {
         const wA = orderedWaypoints[i];
         const wB = orderedWaypoints[i + 1];
-        let seg = null;
-
-        if (!usingFallbackGrid && wA.id && wB.id) {
-          seg = shortestTrailPath(graph, wA.id, wB.id, targetElev, tolElev);
-        }
-        if (!seg || seg.length < 2) {
-          seg = densifySegment([wA.lat, wA.lng], [wB.lat, wB.lng]);
-        }
+        const seg = shortestTrailPath(graph, wA.id, wB.id, targetElev, tolElev);
+        if (!seg || seg.length < 2) continue;
         if (i > 0 && seg.length > 0) seg.shift();
         combined = combined.concat(seg);
+      }
+
+      if (combined.length < 5) {
+        return { error: `Impossibile tracciare un anello continuo sui sentieri attorno a ${peakPt.name}.` };
       }
 
       const cum = [0];
@@ -2403,7 +2469,6 @@
       const realElevations = await getElevationsWithOfflineFallback(combined);
 
       return {
-        usedFallback: usingFallbackGrid,
         evalData: {
           waypoints: orderedWaypoints,
           combined,
@@ -2414,7 +2479,7 @@
       };
     }
 
-    // --- RICERCA SENTIERI A QUOTA TARGET (MEZZA COSTA SU GRAFO REALE) ---
+    // --- RICERCA SENTIERI A QUOTA TARGET (MEZZA COSTA SU GRAFO CONNESSO) ---
     async function buildContourTrailRoute(startPt, viaPt, endPt, targetElev, tolElev, targetKm, loopType) {
       if (viaPt) {
         const pts = [startPt, viaPt];
@@ -2423,31 +2488,25 @@
         return { waypoints: pts };
       }
 
-      const radiusM = Math.max(3500, Math.min(8000, (targetKm / 2) * 1000));
+      const radiusM = Math.max(4000, Math.min(8500, (targetKm / 2) * 1000));
       const graph = await getTrailGraph(startPt.lat, startPt.lng, radiusM);
 
-      let usingFallback = false;
-      let startNode = null;
-      let sampled = [];
-
-      if (graph.nodeArr.length >= 10) {
-        startNode = findNearestGraphNode(graph, startPt.lat, startPt.lng, 1.2);
-        if (startNode) {
-          const step = Math.max(1, Math.floor(graph.nodeArr.length / 90));
-          for (let i = 0; i < graph.nodeArr.length && sampled.length < 90; i += step) {
-            sampled.push(graph.nodeArr[i]);
-          }
-        }
+      if (graph.nodeArr.length < 15) {
+        return { error: 'Rete sentieri non disponibile al momento. Riprova tra qualche secondo.' };
       }
 
-      if (!startNode || sampled.length < 8) {
-        usingFallback = true;
-        startNode = { id: null, lat: startPt.lat, lng: startPt.lng };
-        const airR = Math.max(1.2, Math.min(4.5, targetKm / 4.2));
-        for (let deg = 0; deg < 360; deg += 15) {
-          const pt = offsetLatLng(startPt.lat, startPt.lng, airR, deg);
-          sampled.push({ id: null, lat: pt.lat, lng: pt.lng });
-        }
+      const startNode = findNearestGraphNode(graph, startPt.lat, startPt.lng, 1.2);
+      if (!startNode) {
+        return { error: 'Nessun sentiero trovato entro 1.2 km dal punto di partenza.' };
+      }
+
+      const reachableIds = getConnectedComponentIds(graph, startNode.id);
+      const reachableNodes = graph.nodeArr.filter(n => reachableIds.has(n.id));
+
+      const step = Math.max(1, Math.floor(reachableNodes.length / 95));
+      const sampled = [];
+      for (let i = 0; i < reachableNodes.length && sampled.length < 95; i += step) {
+        sampled.push(reachableNodes[i]);
       }
 
       const needsElevation = sampled.some(n => n.elev === null || n.elev === undefined);
@@ -2456,39 +2515,35 @@
         sampled.forEach((n, i) => { n.elev = elevs[i]; });
       }
 
-      sampled.forEach((n) => {
+      for (const n of reachableNodes) {
+        if (n.elev === null || n.elev === undefined) {
+          let nearest = sampled[0];
+          let minD = Infinity;
+          for (const s of sampled) {
+            const d = Math.abs(n.lat - s.lat) + Math.abs(n.lng - s.lng);
+            if (d < minD) { minD = d; nearest = s; }
+          }
+          n.elev = nearest ? nearest.elev : targetElev;
+        }
         n.diff = Math.abs(n.elev - targetElev);
         n.distFromStart = haversineKm(startNode.lat, startNode.lng, n.lat, n.lng);
-      });
-
-      if (!usingFallback) {
-        for (const n of graph.nodeArr) {
-          if (n.elev === null) {
-            let nearest = sampled[0];
-            let minD = Infinity;
-            for (const s of sampled) {
-              const d = Math.abs(n.lat - s.lat) + Math.abs(n.lng - s.lng);
-              if (d < minD) { minD = d; nearest = s; }
-            }
-            n.elev = nearest ? nearest.elev : targetElev;
-          }
-        }
       }
 
       const desiredOneWayKm = loopType === 'loop' ? targetKm / 2.2 : targetKm;
-      const valid = sampled
-        .filter(n => n.diff <= tolElev + 80 && n.distFromStart >= 0.5)
+      const valid = reachableNodes
+        .filter(n => n.diff <= tolElev + 80 && n.distFromStart >= 0.6)
         .sort((a, b) => (a.diff + Math.abs(a.distFromStart - desiredOneWayKm * 0.65) * 40) -
                         (b.diff + Math.abs(b.distFromStart - desiredOneWayKm * 0.65) * 40));
 
       if (valid.length === 0) {
-        return { error: `Nessun versante trovato intorno a ${targetElev}m (±${tolElev}m) vicino a ${startPt.name}.` };
+        return { error: `Nessun sentiero connesso trovato intorno a ${targetElev}m (±${tolElev}m) vicino a ${startPt.name}.` };
       }
 
       const turnNode = valid[0];
-      const pathOut = (!usingFallback && startNode.id && turnNode.id)
-        ? (shortestTrailPath(graph, startNode.id, turnNode.id, targetElev, tolElev) || densifySegment([startNode.lat, startNode.lng], [turnNode.lat, turnNode.lng]))
-        : densifySegment([startNode.lat, startNode.lng], [turnNode.lat, turnNode.lng]);
+      const pathOut = shortestTrailPath(graph, startNode.id, turnNode.id, targetElev, tolElev);
+      if (!pathOut || pathOut.length < 2) {
+        return { error: 'Impossibile calcolare il tracciato sui sentieri.' };
+      }
 
       let combined = [...pathOut];
       const wps = [
@@ -2497,14 +2552,14 @@
       ];
 
       if (endPt) {
-        const endNode = !usingFallback ? findNearestGraphNode(graph, endPt.lat, endPt.lng, 1.2) : { id: null, lat: endPt.lat, lng: endPt.lng };
+        const endNode = findNearestGraphNode(graph, endPt.lat, endPt.lng, 1.2, reachableIds);
         if (endNode) {
-          const pathToEnd = (!usingFallback && turnNode.id && endNode.id)
-            ? (shortestTrailPath(graph, turnNode.id, endNode.id, targetElev, tolElev) || densifySegment([turnNode.lat, turnNode.lng], [endNode.lat, endNode.lng]))
-            : densifySegment([turnNode.lat, turnNode.lng], [endNode.lat, endNode.lng]);
-          if (pathToEnd.length > 0) pathToEnd.shift();
-          combined = combined.concat(pathToEnd);
-          wps.push({ lat: endNode.lat, lng: endNode.lng, name: endPt.name });
+          const pathToEnd = shortestTrailPath(graph, turnNode.id, endNode.id, targetElev, tolElev);
+          if (pathToEnd && pathToEnd.length >= 2) {
+            pathToEnd.shift();
+            combined = combined.concat(pathToEnd);
+            wps.push({ lat: endNode.lat, lng: endNode.lng, name: endPt.name });
+          }
         }
       } else if (loopType === 'loop') {
         const pathBack = [...pathOut].reverse();
@@ -2535,24 +2590,24 @@
       exitTrimMode();
       const modeType = dirModeType.value;
       const targetElevRaw = document.getElementById('dirTargetElev').value.trim();
-      const tolElev = parseInt(document.getElementById('dirElevTol').value, 10) || 180;
+      const tolElev = parseInt(document.getElementById('dirElevTol').value, 10) || 200;
 
       if (modeType === 'periplo') {
         const peakQ = document.getElementById('dirPeakName').value.trim();
         const accessQ = document.getElementById('dirPeakAccess').value.trim();
-        const maxRadiusKm = parseFloat(document.getElementById('dirPeakMaxRadius').value) || 4.0;
+        const maxRadiusKm = parseFloat(document.getElementById('dirPeakMaxRadius').value) || 6.0;
 
         if (!peakQ) {
           showStatus('Inserisci il nome della vetta da aggirare');
           return;
         }
 
-        if (!navigator.onLine) {
-          showStatus('In modalità offline usa la scheda 1. Traccia toccando direttamente i sentieri scaricati sulla mappa.');
+        if (!navigator.onLine && offlineZonesMemory.length === 0) {
+          showStatus('Sei offline: scarica prima la zona nella scheda 3. Offline.');
           return;
         }
 
-        showStatus(`Ricerca sentieri CAI attorno a "${peakQ}"...`, 0);
+        showStatus(`Caricamento sentieri CAI connessi attorno a "${peakQ}"...`, 0);
         const pPeak = await geocodePlace(peakQ, true);
         if (!pPeak) { showStatus('Vetta non trovata, prova un nome più preciso'); return; }
 
@@ -2573,14 +2628,14 @@
 
         const targetElev = targetElevRaw !== ''
           ? parseInt(targetElevRaw, 10)
-          : (accessElev !== null ? accessElev : Math.max(400, peakElev - 350));
+          : (accessElev !== null ? accessElev : Math.max(400, peakElev - 450));
 
         state.targetElevation = targetElev;
-        showStatus(`Calcolo periplo di ${pPeak.name} (${peakElev}m) attorno a ~${targetElev}m...`, 0);
+        showStatus(`Calcolo periplo sui sentieri reali di ${pPeak.name} (~${targetElev}m)...`, 0);
 
         const res = await buildPeakPeriploRoute(pPeak, pAccess, targetElev, tolElev, maxRadiusKm);
         if (res.error || !res.evalData) {
-          showStatus(res.error || 'Impossibile completare il periplo a questa quota', 4800);
+          showStatus(res.error || 'Impossibile completare il periplo a questa quota', 5000);
           return;
         }
 
@@ -2597,11 +2652,6 @@
           5200
         );
         document.querySelector('[data-tab="tab-plan"]').click();
-        return;
-      }
-
-      if (!navigator.onLine) {
-        showStatus('In modalità offline tocca direttamente i sentieri scaricati sulla mappa nella scheda 1. Traccia.');
         return;
       }
 
@@ -2929,7 +2979,6 @@ ${trkpts}
       presetsContainer.appendChild(div);
     });
 
-    // Inizializzazione dati locali al caricamento
     renderSavedRoutes();
     refreshOfflineZonesUI();
     setTimeout(() => drawElevationChart(), 200);
