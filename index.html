@@ -666,7 +666,7 @@
         <div class="card">
           <div class="card-title">Genera Percorso da Indicazioni</div>
           <p style="font-size:0.77rem; color:var(--text-muted); margin-bottom:10px; line-height:1.4;">
-            Scegli se tracciare un sentiero a mezza costa oppure il <strong>periplo completo attorno a una vetta</strong> alla quota prestabilita.
+            Scegli se tracciare un sentiero a mezza costa oppure il <strong>periplo completo attorno a una vetta</strong> utilizzando i sentieri escursionistici reali più vicini.
           </p>
 
           <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Modalità di generazione</label>
@@ -732,11 +732,11 @@
               </div>
             </div>
             <div style="margin-top:8px; display:none;" id="periploExtraRow">
-              <label style="font-size:0.71rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Raggio massimo ricerca sentieri attorno alla vetta</label>
+              <label style="font-size:0.71rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Distanza dalla vetta (raggio sentieri)</label>
               <select id="dirPeakMaxRadius">
-                <option value="3.5">Stretto (fino a 3.5 km dalla cima)</option>
-                <option value="5.5" selected>Medio (fino a 5.5 km dalla cima)</option>
-                <option value="8.0">Ampio (massicci estesi, fino a 8 km)</option>
+                <option value="2.5">Ravvicinato (entro 2.5 km • anello ~10-14 km)</option>
+                <option value="4.0" selected>Medio (entro 4 km • anello ~15-22 km)</option>
+                <option value="6.0">Ampio (entro 6 km • anello ~22-32 km)</option>
               </select>
             </div>
           </div>
@@ -800,7 +800,7 @@
       cumDistances: [],
       routingMode: 'trail',
       targetElevation: null,
-      peakCenter: null, // {lat, lng, name, elev} quando si fa il periplo di una vetta
+      peakCenter: null,
       stats: { dist: 0, gain: 0, loss: 0, min: null, max: null }
     };
 
@@ -864,7 +864,6 @@
       }
     }
 
-    // Switch UI tra percorso a quota e periplo vetta
     const dirModeType = document.getElementById('dirModeType');
     dirModeType.addEventListener('change', () => {
       const isPeriplo = dirModeType.value === 'periplo';
@@ -950,8 +949,19 @@
       return pts;
     }
 
+    // Calcola lunghezza totale di una spezzata
+    function polylineLengthKm(coords) {
+      let d = 0;
+      for (let i = 1; i < coords.length; i++) {
+        d += haversineKm(coords[i - 1][0], coords[i - 1][1], coords[i][0], coords[i][1]);
+      }
+      return d;
+    }
+
+    // Routing con guardia anti-fondovalle: scarta deviazioni OSRM > 2.4x della linea d'aria
     async function fetchSegmentRoute(wpA, wpB) {
-      if (state.routingMode === 'free') {
+      const directDist = haversineKm(wpA.lat, wpA.lng, wpB.lat, wpB.lng);
+      if (state.routingMode === 'free' || directDist < 0.12) {
         return densifySegment([wpA.lat, wpA.lng], [wpB.lat, wpB.lng]);
       }
       try {
@@ -960,10 +970,47 @@
         if (!res.ok) throw new Error('Routing error');
         const data = await res.json();
         if (data.routes && data.routes.length > 0) {
-          return data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+          const coords = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+          const routedDist = polylineLengthKm(coords);
+          // Se OSRM scende nel fondovalle facendo un giro assurdo (> 2.4x la distanza reale tra i due nodi), usa il collegamento diretto tra i nodi sentiero
+          if (routedDist <= Math.max(1.8, directDist * 2.4)) {
+            return coords;
+          }
         }
       } catch (e) {}
       return densifySegment([wpA.lat, wpA.lng], [wpB.lat, wpB.lng]);
+    }
+
+    // Recupera i veri nodi dei sentieri OSM attorno a una cima tramite Overpass API
+    async function fetchRealTrailNodesAround(lat, lng, radiusMeters) {
+      const query = `[out:json][timeout:12];
+        way(around:${Math.round(radiusMeters)},${lat.toFixed(5)},${lng.toFixed(5)})["highway"~"^(path|footway|track|bridleway)$"];
+        node(w);
+        out skel qt;`;
+      try {
+        const res = await fetch('https://overpass-api.de/api/interpreter', {
+          method: 'POST',
+          body: 'data=' + encodeURIComponent(query)
+        });
+        if (!res.ok) throw new Error('Overpass error');
+        const data = await res.json();
+        if (data && Array.isArray(data.elements)) {
+          // Riduce densità prendendo 1 nodo ogni ~120m per coprire tutto il massiccio
+          const nodes = [];
+          for (const el of data.elements) {
+            if (el.type === 'node' && el.lat && el.lon) {
+              const tooClose = nodes.some(n => haversineKm(n.lat, n.lng, el.lat, el.lon) < 0.14);
+              if (!tooClose) {
+                nodes.push({ lat: el.lat, lng: el.lon });
+              }
+            }
+          }
+          return nodes;
+        }
+      } catch (e) {
+        console.warn('Overpass fallback:', e);
+      }
+      return [];
     }
 
     async function fetchElevations(coords) {
@@ -1101,7 +1148,6 @@
     function renderMarkers() {
       markersLayer.clearLayers();
 
-      // Se è attivo il periplo di una vetta, mostra il marker della cima al centro dell'anello
       if (state.peakCenter) {
         const peakIcon = L.divIcon({
           className: '',
@@ -1244,38 +1290,53 @@
       if (e.key === 'Enter') document.getElementById('btnSearch').click();
     });
 
-    // --- NUOVO ALGORITMO: PERIPLO DI UNA VETTA A QUOTA PRESTABILITA ---
+    // --- ALGORITMO PERIPLO VETTA SU SENTIERI REALI OVERPASS + QUOTA TARGET ---
     async function buildPeakPeriploRoute(peakPt, accessPt, targetElev, tolElev, maxRadiusKm) {
-      // Scandaglia 8 settori cardinali/intercardinali (ogni 45°) attorno alla vetta su 12 anelli concentrici (96 punti in un'unica chiamata)
-      const bearings = [0, 45, 90, 135, 180, 225, 270, 315];
       const sectorNames = ['Nord', 'Nord-Est', 'Est', 'Sud-Est', 'Sud', 'Sud-Ovest', 'Ovest', 'Nord-Ovest'];
-      const steps = 12;
-      const minR = 0.5;
-      const samplePts = [];
-      const meta = [];
 
-      bearings.forEach((deg, sIdx) => {
-        for (let s = 1; s <= steps; s++) {
-          const r = minR + ((maxRadiusKm - minR) * (s / steps));
-          const pt = offsetLatLng(peakPt.lat, peakPt.lng, r, deg);
-          samplePts.push([pt.lat, pt.lng]);
-          meta.push({ lat: pt.lat, lng: pt.lng, sector: sIdx, deg, sectorName: sectorNames[sIdx], radius: r });
+      // 1. Scarica i veri sentieri OSM attorno alla vetta entro maxRadiusKm
+      const realNodes = await fetchRealTrailNodesAround(peakPt.lat, peakPt.lng, maxRadiusKm * 1000);
+
+      let candidatePool = [];
+      if (realNodes.length >= 16) {
+        // Sottocampiona max 90 nodi distribuiti su tutti i settori attorno alla cima
+        const step = Math.max(1, Math.floor(realNodes.length / 90));
+        for (let i = 0; i < realNodes.length && candidatePool.length < 90; i += step) {
+          const n = realNodes[i];
+          const deg = bearingDegBetween(peakPt.lat, peakPt.lng, n.lat, n.lng);
+          const dist = haversineKm(peakPt.lat, peakPt.lng, n.lat, n.lng);
+          if (dist >= 0.35 && dist <= maxRadiusKm) {
+            candidatePool.push({ lat: n.lat, lng: n.lng, deg, radius: dist, isRealTrail: true });
+          }
         }
+      }
+
+      // Se Overpass ha pochi nodi in quell'area, integra con griglia radiale stretta
+      if (candidatePool.length < 16) {
+        const bearings = [0, 45, 90, 135, 180, 225, 270, 315];
+        for (const deg of bearings) {
+          for (let s = 1; s <= 8; s++) {
+            const r = 0.4 + ((maxRadiusKm - 0.4) * (s / 8));
+            const pt = offsetLatLng(peakPt.lat, peakPt.lng, r, deg);
+            candidatePool.push({ lat: pt.lat, lng: pt.lng, deg, radius: r, isRealTrail: false });
+          }
+        }
+      }
+
+      // 2. Recupera le quote reali di tutti i nodi selezionati
+      const elevs = await fetchElevations(candidatePool.map(c => [c.lat, c.lng]));
+      candidatePool.forEach((c, i) => {
+        c.elev = elevs[i];
+        c.diff = Math.abs(c.elev - targetElev);
+        c.sector = Math.floor(((c.deg + 22.5) % 360) / 45);
       });
 
-      const elevs = await fetchElevations(samplePts);
-      meta.forEach((m, i) => {
-        m.elev = elevs[i];
-        m.diff = Math.abs(m.elev - targetElev);
-      });
-
-      // Per ciascuno degli 8 versanti attorno alla cima, seleziona il punto più vicino alla quota target
-      // (a parità di vicinanza quota, preferisce il sentiero più vicino alla vetta)
+      // 3. Per ciascuno degli 8 settori attorno alla vetta, scegli il nodo sentiero più vicino alla quota target e alla cima
       const ringWaypoints = [];
-      for (let sIdx = 0; sIdx < bearings.length; sIdx++) {
-        const sectorCandidates = meta
-          .filter(m => m.sector === sIdx && m.diff <= tolElev + 80)
-          .sort((a, b) => (a.diff + a.radius * 8) - (b.diff + b.radius * 8));
+      for (let sIdx = 0; sIdx < 8; sIdx++) {
+        const sectorCandidates = candidatePool
+          .filter(m => m.sector === sIdx && m.diff <= tolElev + 70)
+          .sort((a, b) => (a.diff + a.radius * 18) - (b.diff + b.radius * 18));
 
         if (sectorCandidates.length > 0) {
           const best = sectorCandidates[0];
@@ -1283,24 +1344,21 @@
             lat: best.lat,
             lng: best.lng,
             deg: best.deg,
-            name: `Versante ${best.sectorName} (~${Math.round(best.elev)}m)`
+            name: `Versante ${sectorNames[sIdx]} (~${Math.round(best.elev)}m)`
           });
         }
       }
 
       if (ringWaypoints.length < 4) {
         return {
-          error: `Non ci sono versanti sufficienti attorno a ${peakPt.name} alla quota ${targetElev}m (±${tolElev}m). Prova a modificare la quota o aumentare la tolleranza.`
+          error: `Non ci sono sentieri sufficienti attorno a ${peakPt.name} alla quota ${targetElev}m (±${tolElev}m). Prova a variare la quota o aumentare la tolleranza.`
         };
       }
 
-      // Ordina i punti in senso orario attorno alla vetta
       ringWaypoints.sort((a, b) => a.deg - b.deg);
 
       let orderedWaypoints = [];
-
       if (accessPt) {
-        // Trova il punto dell'anello angolarmente più vicino al rifugio/punto di accesso
         const accessBearing = bearingDegBetween(peakPt.lat, peakPt.lng, accessPt.lat, accessPt.lng);
         let bestIdx = 0;
         let minAng = 360;
@@ -1442,14 +1500,14 @@
       if (modeType === 'periplo') {
         const peakQ = document.getElementById('dirPeakName').value.trim();
         const accessQ = document.getElementById('dirPeakAccess').value.trim();
-        const maxRadiusKm = parseFloat(document.getElementById('dirPeakMaxRadius').value) || 5.5;
+        const maxRadiusKm = parseFloat(document.getElementById('dirPeakMaxRadius').value) || 4.0;
 
         if (!peakQ) {
           showStatus('Inserisci il nome della vetta da aggirare');
           return;
         }
 
-        showStatus(`Localizzazione vetta "${peakQ}" e analisi versanti...`, 0);
+        showStatus(`Ricerca sentieri CAI attorno a "${peakQ}"...`, 0);
         const pPeak = await geocodePlace(peakQ);
         if (!pPeak) { showStatus('Vetta non trovata, prova un nome più preciso'); return; }
 
@@ -1468,7 +1526,6 @@
           }
         }
 
-        // Se l'utente non indica una quota, usa quella del punto di accesso oppure ~450m sotto la cima
         const targetElev = targetElevRaw !== ''
           ? parseInt(targetElevRaw, 10)
           : (accessElev !== null ? accessElev : Math.max(500, peakElev - 450));
