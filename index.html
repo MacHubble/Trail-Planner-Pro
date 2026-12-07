@@ -504,6 +504,12 @@
     }
     .custom-pin.start { background: #15803d; }
     .custom-pin.end { background: #dc2626; }
+    .custom-pin.peak {
+      width: 28px;
+      height: 28px;
+      background: #0f172a;
+      font-size: 13px;
+    }
 
     .mobile-toggle { display: none; }
 
@@ -517,7 +523,7 @@
         left: 0;
         right: 0;
         width: 100%;
-        height: 56dvh;
+        height: 58dvh;
         border-right: none;
         border-top: 2px solid var(--primary);
         border-radius: 16px 16px 0 0;
@@ -660,25 +666,43 @@
         <div class="card">
           <div class="card-title">Genera Percorso da Indicazioni</div>
           <p style="font-size:0.77rem; color:var(--text-muted); margin-bottom:10px; line-height:1.4;">
-            Inserisci località, quota target e lunghezza desiderata: l'algoritmo esplora il versante evitando discese nel fondovalle e calibra i chilometri reali sui sentieri.
+            Scegli se tracciare un sentiero a mezza costa oppure il <strong>periplo completo attorno a una vetta</strong> alla quota prestabilita.
           </p>
 
-          <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Partenza *</label>
-          <input type="text" id="dirStart" placeholder="Es. Rifugio Auronzo, Passo Sella..." style="margin-bottom:8px;" />
+          <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Modalità di generazione</label>
+          <select id="dirModeType" style="margin-bottom:9px; font-weight:600;">
+            <option value="contour">🥾 Percorso a quota / mezza costa</option>
+            <option value="periplo">🔄 Periplo di una vetta a quota prestabilita</option>
+          </select>
 
-          <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Passaggio / Rifugio (Opzionale)</label>
-          <input type="text" id="dirVia" placeholder="Es. Rifugio Lavaredo" style="margin-bottom:8px;" />
+          <!-- Campi standard mezza costa -->
+          <div id="standardFields">
+            <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Partenza *</label>
+            <input type="text" id="dirStart" placeholder="Es. Rifugio Auronzo, Passo Sella..." style="margin-bottom:8px;" />
 
-          <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Arrivo (Opzionale — vuoto = anello/A-R a quota)</label>
-          <input type="text" id="dirEnd" placeholder="Es. Rifugio Locatelli oppure vuoto" style="margin-bottom:10px;" />
+            <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Passaggio / Rifugio (Opzionale)</label>
+            <input type="text" id="dirVia" placeholder="Es. Rifugio Lavaredo" style="margin-bottom:8px;" />
+
+            <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Arrivo (Opzionale — vuoto = anello/A-R a quota)</label>
+            <input type="text" id="dirEnd" placeholder="Es. Rifugio Locatelli oppure vuoto" style="margin-bottom:10px;" />
+          </div>
+
+          <!-- Campi dedicati al Periplo Vetta -->
+          <div id="periploFields" style="display:none;">
+            <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Vetta / Massiccio da aggirare *</label>
+            <input type="text" id="dirPeakName" placeholder="Es. Sassolungo, Monte Pelmo, Corno Grande..." style="margin-bottom:8px;" />
+
+            <label style="font-size:0.74rem; font-weight:600; display:block; margin-bottom:3px;">Punto di partenza / Rifugio di accesso (Opzionale)</label>
+            <input type="text" id="dirPeakAccess" placeholder="Es. Passo Sella (oppure vuoto = parte dal sentiero)" style="margin-bottom:10px;" />
+          </div>
 
           <!-- SEZIONE QUOTA TARGET & DISTANZA -->
           <div class="alt-box">
-            <div class="alt-box-title">🏔️ Vincolo Altitudine & Distanza Reale</div>
+            <div class="alt-box-title">🏔️ Vincolo Altitudine & Sentieri</div>
             <div class="two-cols">
               <div>
-                <label style="font-size:0.71rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Quota da mantenere (m)</label>
-                <input type="number" id="dirTargetElev" placeholder="Es. 1200 (vuoto=partenza)" min="0" max="4810" step="10" />
+                <label style="font-size:0.71rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Quota prestabilita (m)</label>
+                <input type="number" id="dirTargetElev" placeholder="Es. 2200" min="0" max="4810" step="10" />
               </div>
               <div>
                 <label style="font-size:0.71rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Tolleranza quota</label>
@@ -689,7 +713,7 @@
                 </select>
               </div>
             </div>
-            <div class="two-cols" style="margin-top:8px;">
+            <div class="two-cols" style="margin-top:8px;" id="contourExtraRow">
               <div>
                 <label style="font-size:0.71rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Distanza target (km)</label>
                 <select id="dirTargetKm">
@@ -707,9 +731,17 @@
                 </select>
               </div>
             </div>
+            <div style="margin-top:8px; display:none;" id="periploExtraRow">
+              <label style="font-size:0.71rem; font-weight:600; color:#166534; display:block; margin-bottom:3px;">Raggio massimo ricerca sentieri attorno alla vetta</label>
+              <select id="dirPeakMaxRadius">
+                <option value="3.5">Stretto (fino a 3.5 km dalla cima)</option>
+                <option value="5.5" selected>Medio (fino a 5.5 km dalla cima)</option>
+                <option value="8.0">Ampio (massicci estesi, fino a 8 km)</option>
+              </select>
+            </div>
           </div>
 
-          <button class="btn btn-primary btn-block" id="btnBuildFromDirections">🧭 Cerca Sentieri alla Quota Indicativa</button>
+          <button class="btn btn-primary btn-block" id="btnBuildFromDirections">🧭 Genera Percorso sui Sentieri</button>
         </div>
       </div>
 
@@ -768,6 +800,7 @@
       cumDistances: [],
       routingMode: 'trail',
       targetElevation: null,
+      peakCenter: null, // {lat, lng, name, elev} quando si fa il periplo di una vetta
       stats: { dist: 0, gain: 0, loss: 0, min: null, max: null }
     };
 
@@ -831,6 +864,16 @@
       }
     }
 
+    // Switch UI tra percorso a quota e periplo vetta
+    const dirModeType = document.getElementById('dirModeType');
+    dirModeType.addEventListener('change', () => {
+      const isPeriplo = dirModeType.value === 'periplo';
+      document.getElementById('standardFields').style.display = isPeriplo ? 'none' : 'block';
+      document.getElementById('periploFields').style.display = isPeriplo ? 'block' : 'none';
+      document.getElementById('contourExtraRow').style.display = isPeriplo ? 'none' : 'grid';
+      document.getElementById('periploExtraRow').style.display = isPeriplo ? 'block' : 'none';
+    });
+
     document.querySelectorAll('input[name="baseLayer"]').forEach(radio => {
       radio.addEventListener('change', (e) => {
         map.removeLayer(activeBase);
@@ -886,6 +929,13 @@
       const dLat = (distKm * Math.cos(brng)) / 111.32;
       const dLng = (distKm * Math.sin(brng)) / (111.32 * Math.cos(lat * Math.PI / 180));
       return { lat: lat + dLat, lng: lng + dLng };
+    }
+
+    function bearingDegBetween(lat1, lon1, lat2, lon2) {
+      const y = Math.sin((lon2 - lon1) * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180);
+      const x = Math.cos(lat1 * Math.PI / 180) * Math.sin(lat2 * Math.PI / 180) -
+                Math.sin(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.cos((lon2 - lon1) * Math.PI / 180);
+      return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
     }
 
     function densifySegment(p1, p2, stepKm = 0.08) {
@@ -950,7 +1000,6 @@
       return coords.map(() => 0);
     }
 
-    // Valuta un elenco di waypoint calcolando percorso, distanza reale e quote effettive
     async function evaluateCandidateRoute(waypoints) {
       let combined = [];
       for (let i = 0; i < waypoints.length - 1; i++) {
@@ -1051,6 +1100,20 @@
 
     function renderMarkers() {
       markersLayer.clearLayers();
+
+      // Se è attivo il periplo di una vetta, mostra il marker della cima al centro dell'anello
+      if (state.peakCenter) {
+        const peakIcon = L.divIcon({
+          className: '',
+          html: `<div class="custom-pin peak" title="${state.peakCenter.name}">⛰️</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        });
+        L.marker([state.peakCenter.lat, state.peakCenter.lng], { icon: peakIcon })
+          .bindTooltip(`${state.peakCenter.name} (${state.peakCenter.elev}m)`, { direction: 'top' })
+          .addTo(markersLayer);
+      }
+
       state.waypoints.forEach((wp, idx) => {
         const isStart = idx === 0;
         const isEnd = idx === state.waypoints.length - 1 && idx > 0;
@@ -1109,6 +1172,7 @@
 
     map.on('click', (e) => {
       state.targetElevation = null;
+      state.peakCenter = null;
       state.waypoints.push({
         lat: e.latlng.lat,
         lng: e.latlng.lng,
@@ -1144,6 +1208,7 @@
     document.getElementById('btnClear').addEventListener('click', () => {
       state.waypoints = [];
       state.targetElevation = null;
+      state.peakCenter = null;
       hoverMarker.remove();
       rebuildRoute();
     });
@@ -1179,9 +1244,91 @@
       if (e.key === 'Enter') document.getElementById('btnSearch').click();
     });
 
-    // --- RICERCA INTELLIGENTE SENTIERI A QUOTA TARGET (SENZA SCENDERE NEL FONDOVALLE) ---
+    // --- NUOVO ALGORITMO: PERIPLO DI UNA VETTA A QUOTA PRESTABILITA ---
+    async function buildPeakPeriploRoute(peakPt, accessPt, targetElev, tolElev, maxRadiusKm) {
+      // Scandaglia 8 settori cardinali/intercardinali (ogni 45°) attorno alla vetta su 12 anelli concentrici (96 punti in un'unica chiamata)
+      const bearings = [0, 45, 90, 135, 180, 225, 270, 315];
+      const sectorNames = ['Nord', 'Nord-Est', 'Est', 'Sud-Est', 'Sud', 'Sud-Ovest', 'Ovest', 'Nord-Ovest'];
+      const steps = 12;
+      const minR = 0.5;
+      const samplePts = [];
+      const meta = [];
+
+      bearings.forEach((deg, sIdx) => {
+        for (let s = 1; s <= steps; s++) {
+          const r = minR + ((maxRadiusKm - minR) * (s / steps));
+          const pt = offsetLatLng(peakPt.lat, peakPt.lng, r, deg);
+          samplePts.push([pt.lat, pt.lng]);
+          meta.push({ lat: pt.lat, lng: pt.lng, sector: sIdx, deg, sectorName: sectorNames[sIdx], radius: r });
+        }
+      });
+
+      const elevs = await fetchElevations(samplePts);
+      meta.forEach((m, i) => {
+        m.elev = elevs[i];
+        m.diff = Math.abs(m.elev - targetElev);
+      });
+
+      // Per ciascuno degli 8 versanti attorno alla cima, seleziona il punto più vicino alla quota target
+      // (a parità di vicinanza quota, preferisce il sentiero più vicino alla vetta)
+      const ringWaypoints = [];
+      for (let sIdx = 0; sIdx < bearings.length; sIdx++) {
+        const sectorCandidates = meta
+          .filter(m => m.sector === sIdx && m.diff <= tolElev + 80)
+          .sort((a, b) => (a.diff + a.radius * 8) - (b.diff + b.radius * 8));
+
+        if (sectorCandidates.length > 0) {
+          const best = sectorCandidates[0];
+          ringWaypoints.push({
+            lat: best.lat,
+            lng: best.lng,
+            deg: best.deg,
+            name: `Versante ${best.sectorName} (~${Math.round(best.elev)}m)`
+          });
+        }
+      }
+
+      if (ringWaypoints.length < 4) {
+        return {
+          error: `Non ci sono versanti sufficienti attorno a ${peakPt.name} alla quota ${targetElev}m (±${tolElev}m). Prova a modificare la quota o aumentare la tolleranza.`
+        };
+      }
+
+      // Ordina i punti in senso orario attorno alla vetta
+      ringWaypoints.sort((a, b) => a.deg - b.deg);
+
+      let orderedWaypoints = [];
+
+      if (accessPt) {
+        // Trova il punto dell'anello angolarmente più vicino al rifugio/punto di accesso
+        const accessBearing = bearingDegBetween(peakPt.lat, peakPt.lng, accessPt.lat, accessPt.lng);
+        let bestIdx = 0;
+        let minAng = 360;
+        ringWaypoints.forEach((wp, i) => {
+          const d = Math.abs(((wp.deg - accessBearing + 540) % 360) - 180);
+          if (d < minAng) { minAng = d; bestIdx = i; }
+        });
+
+        const rotated = ringWaypoints.slice(bestIdx).concat(ringWaypoints.slice(0, bestIdx));
+        orderedWaypoints = [
+          accessPt,
+          ...rotated,
+          { lat: rotated[0].lat, lng: rotated[0].lng, name: `${rotated[0].name} (Chiusura giro)` },
+          { lat: accessPt.lat, lng: accessPt.lng, name: `${accessPt.name} (Rientro)` }
+        ];
+      } else {
+        orderedWaypoints = [
+          ...ringWaypoints,
+          { lat: ringWaypoints[0].lat, lng: ringWaypoints[0].lng, name: `${ringWaypoints[0].name} (Chiusura anello)` }
+        ];
+      }
+
+      const evalData = await evaluateCandidateRoute(orderedWaypoints);
+      return { evalData };
+    }
+
+    // --- RICERCA SENTIERI A QUOTA TARGET (MEZZA COSTA) ---
     async function findBestContourRoute(startPt, endPt, targetElev, tolElev, targetKm, loopType) {
-      // In montagna il fattore di tortuosità dei sentieri è ~2.2x-2.8x rispetto alla linea d'aria
       const baseAirRadius = endPt
         ? Math.max(1.2, haversineKm(startPt.lat, startPt.lng, endPt.lat, endPt.lng) * 0.5)
         : Math.max(1.2, Math.min(4.8, targetKm / 4.2));
@@ -1190,7 +1337,6 @@
         ? { lat: (startPt.lat + endPt.lat) / 2, lng: (startPt.lng + endPt.lng) / 2 }
         : startPt;
 
-      // Campiona 72 punti (36 direzioni x 2 anelli) per individuare esattamente la curva di livello
       const candidates = [];
       const radii = [baseAirRadius * 0.65, baseAirRadius];
       for (const r of radii) {
@@ -1206,7 +1352,6 @@
         c.diff = Math.abs(c.elev - targetElev);
       });
 
-      // Filtra solo i punti che rientrano nella tolleranza di quota (o margine massimo +60m)
       const valid = candidates
         .filter(c => c.diff <= tolElev + 60)
         .sort((a, b) => a.diff - b.diff);
@@ -1215,7 +1360,6 @@
         return { error: `Nessun versante trovato vicino a ${targetElev}m (±${tolElev}m) attorno a ${startPt.name}. Prova ad aumentare la tolleranza o cambiare partenza.` };
       }
 
-      // Costruisci fino a 3 proposte di percorso (Anello sullo stesso versante, Anello stretto, Andata-Ritorno in quota)
       const proposals = [];
 
       if (endPt) {
@@ -1226,7 +1370,6 @@
         ]);
       } else {
         const wp1 = valid[0];
-        // Cerca un secondo punto adiacente sullo STESSO versante (tra 25° e 85°) per non attraversare la valle
         const sameSlopeWp2 = valid.find(c => {
           const ang = Math.abs(((c.bearing - wp1.bearing + 540) % 360) - 180);
           return ang >= 25 && ang <= 85 && haversineKm(wp1.lat, wp1.lng, c.lat, c.lng) >= 0.6;
@@ -1241,7 +1384,6 @@
           ]);
         }
 
-        // Proposta Andata e Ritorno sul sentiero a mezza costa (garantisce di non scendere a fondovalle)
         if (loopType === 'loop') {
           proposals.push([
             startPt,
@@ -1255,7 +1397,6 @@
           ]);
         }
 
-        // Proposta su raggio dimezzato se il sentiero risulta troppo lungo
         const closerPt = valid.find(c => c.radius < baseAirRadius * 0.8);
         if (closerPt && loopType === 'loop') {
           proposals.push([
@@ -1266,7 +1407,6 @@
         }
       }
 
-      // Valuta i percorsi reali sui sentieri e assegna un punteggio di aderenza a quota e distanza
       let bestEval = null;
       let bestScore = Infinity;
 
@@ -1274,7 +1414,6 @@
         const ev = await evaluateCandidateRoute(prop);
         if (ev.dist < 1.0) continue;
 
-        // Penalità severa se il sentiero scende nel fondovalle o sale troppo oltre targetElev ± tolElev
         const minAllowed = Math.min(targetElev, ev.elevations[0] || targetElev) - tolElev;
         const maxAllowed = Math.max(targetElev, ev.elevations[0] || targetElev) + tolElev;
         const valleyDrop = Math.max(0, minAllowed - ev.minE);
@@ -1283,7 +1422,6 @@
         const distErrorKm = Math.abs(ev.dist - targetKm);
         const avgElevError = Math.abs(ev.avgE - targetElev);
 
-        // Punteggio: priorità assoluta a non scendere nel fondovalle (valleyDrop * 12) e rispettare targetKm
         const score = (valleyDrop * 12) + (peakExcess * 8) + (avgElevError * 1.5) + (distErrorKm * 45);
 
         if (score < bestScore) {
@@ -1296,11 +1434,75 @@
     }
 
     document.getElementById('btnBuildFromDirections').addEventListener('click', async () => {
+      const modeType = dirModeType.value;
+      const targetElevRaw = document.getElementById('dirTargetElev').value.trim();
+      const tolElev = parseInt(document.getElementById('dirElevTol').value, 10) || 150;
+
+      // CASO 1: PERIPLO DI UNA VETTA A QUOTA PRESTABILITA
+      if (modeType === 'periplo') {
+        const peakQ = document.getElementById('dirPeakName').value.trim();
+        const accessQ = document.getElementById('dirPeakAccess').value.trim();
+        const maxRadiusKm = parseFloat(document.getElementById('dirPeakMaxRadius').value) || 5.5;
+
+        if (!peakQ) {
+          showStatus('Inserisci il nome della vetta da aggirare');
+          return;
+        }
+
+        showStatus(`Localizzazione vetta "${peakQ}" e analisi versanti...`, 0);
+        const pPeak = await geocodePlace(peakQ);
+        if (!pPeak) { showStatus('Vetta non trovata, prova un nome più preciso'); return; }
+
+        const peakElevArr = await fetchElevations([[pPeak.lat, pPeak.lng]]);
+        const peakElev = Math.round(peakElevArr[0] || 0);
+        state.peakCenter = { lat: pPeak.lat, lng: pPeak.lng, name: pPeak.name, elev: peakElev };
+
+        let pAccess = null;
+        let accessElev = null;
+        if (accessQ) {
+          pAccess = await geocodePlace(accessQ);
+          if (pAccess) {
+            const accElevArr = await fetchElevations([[pAccess.lat, pAccess.lng]]);
+            accessElev = Math.round(accElevArr[0] || 0);
+            pAccess.name = `${pAccess.name} (${accessElev}m)`;
+          }
+        }
+
+        // Se l'utente non indica una quota, usa quella del punto di accesso oppure ~450m sotto la cima
+        const targetElev = targetElevRaw !== ''
+          ? parseInt(targetElevRaw, 10)
+          : (accessElev !== null ? accessElev : Math.max(500, peakElev - 450));
+
+        state.targetElevation = targetElev;
+        showStatus(`Calcolo periplo di ${pPeak.name} (${peakElev}m) attorno a quota ${targetElev}m...`, 0);
+
+        const res = await buildPeakPeriploRoute(pPeak, pAccess, targetElev, tolElev, maxRadiusKm);
+        if (res.error || !res.evalData) {
+          showStatus(res.error || 'Impossibile completare il periplo a questa quota', 4500);
+          return;
+        }
+
+        state.waypoints = res.evalData.waypoints;
+        await rebuildRoute(res.evalData);
+
+        if (state.routeCoords.length > 1) {
+          map.fitBounds(routePolyline.getBounds(), { padding: [40, 40] });
+        }
+
+        const avgElev = Math.round(state.elevations.reduce((a, b) => a + b, 0) / state.elevations.length);
+        showStatus(
+          `Periplo ${pPeak.name}: ${state.stats.dist.toFixed(1)} km • D+ ${state.stats.gain}m • Quota media ${avgElev}m`,
+          4800
+        );
+        document.querySelector('[data-tab="tab-plan"]').click();
+        return;
+      }
+
+      // CASO 2: PERCORSO A MEZZA COSTA / QUOTA TARGET
+      state.peakCenter = null;
       const startQ = document.getElementById('dirStart').value.trim();
       const viaQ = document.getElementById('dirVia').value.trim();
       const endQ = document.getElementById('dirEnd').value.trim();
-      const targetElevRaw = document.getElementById('dirTargetElev').value.trim();
-      const tolElev = parseInt(document.getElementById('dirElevTol').value, 10) || 150;
       const targetKm = parseFloat(document.getElementById('dirTargetKm').value) || 17.5;
       const loopType = document.getElementById('dirLoopType').value;
 
@@ -1562,8 +1764,22 @@ ${trkpts}
 
     const presets = [
       {
+        title: 'Periplo Sassolungo (Dolomiti — 2250m)',
+        meta: 'Giro completo attorno al gruppo del Sassolungo • Passo Sella',
+        peak: { lat: 46.5247, lng: 11.7347, name: 'Sassolungo', elev: 3181 },
+        points: [
+          { lat: 46.5092, lng: 11.7575, name: 'Passo Sella' },
+          { lat: 46.5165, lng: 11.7215, name: 'Rifugio Pertini (Sud)' },
+          { lat: 46.5355, lng: 11.7168, name: 'Rifugio Vicenza (Ovest)' },
+          { lat: 46.5418, lng: 11.7412, name: 'Rifugio Comici (Nord)' },
+          { lat: 46.5235, lng: 11.7582, name: 'Città dei Sassi (Est)' },
+          { lat: 46.5092, lng: 11.7575, name: 'Passo Sella' }
+        ]
+      },
+      {
         title: 'Anello Tre Cime di Lavaredo (Dolomiti)',
-        meta: 'Classico giro panoramico • Rif. Auronzo → Lavaredo → Locatelli',
+        meta: 'Classico periplo panoramico • Rif. Auronzo → Lavaredo → Locatelli',
+        peak: { lat: 46.6187, lng: 12.2998, name: 'Tre Cime di Lavaredo', elev: 2999 },
         points: [
           { lat: 46.6124, lng: 12.2956, name: 'Rifugio Auronzo' },
           { lat: 46.6152, lng: 12.3134, name: 'Rifugio Lavaredo' },
@@ -1575,6 +1791,7 @@ ${trkpts}
       {
         title: 'Balconata Val Ferret (Monte Bianco)',
         meta: 'Sentiero alta via con vista sul massiccio del Bianco',
+        peak: null,
         points: [
           { lat: 45.8453, lng: 6.9768, name: 'Planpincieux' },
           { lat: 45.8621, lng: 7.0012, name: 'Rifugio Bertone' },
@@ -1585,6 +1802,7 @@ ${trkpts}
       {
         title: 'Campo Imperatore - Rif. Duca degli Abruzzi (Gran Sasso)',
         meta: 'Salita tecnica in cresta sull’Appennino',
+        peak: null,
         points: [
           { lat: 42.4426, lng: 13.5588, name: 'Campo Imperatore' },
           { lat: 42.4498, lng: 13.5515, name: 'Rif. Duca degli Abruzzi' },
@@ -1601,6 +1819,7 @@ ${trkpts}
       div.innerHTML = `<div class="preset-title">${p.title}</div><div class="preset-meta">${p.meta}</div>`;
       div.addEventListener('click', async () => {
         state.targetElevation = null;
+        state.peakCenter = p.peak || null;
         state.waypoints = JSON.parse(JSON.stringify(p.points));
         await rebuildRoute();
         if (state.routeCoords.length > 1) {
