@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0f172a" />
-  <title>TrailPlanner Pro v15 — Pianificazione Allenamenti Trail Running</title>
+  <title>TrailPlanner Pro v16 — Pianificazione Allenamenti Trail Running</title>
 
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -652,7 +652,7 @@
   <header>
     <div class="brand">
       <div class="brand-icon">⛰️</div>
-      <div>TrailPlanner <span style="color:#4ade80;">Pro</span> <span style="font-size:0.72rem; color:#94a3b8; font-weight:600;">v15</span></div>
+      <div>TrailPlanner <span style="color:#4ade80;">Pro</span> <span style="font-size:0.72rem; color:#94a3b8; font-weight:600;">v16</span></div>
       <span class="badge" id="netStatusBadge">Provincia di Brescia • Turbo</span>
     </div>
     <div class="header-actions">
@@ -1237,7 +1237,7 @@
         document.querySelectorAll('.mode-pill').forEach(p => p.classList.remove('active'));
         pill.classList.add('active');
         state.routingMode = pill.dataset.mode;
-        showStatus(state.routingMode === 'trail' ? 'Modalità: Sentieri CAI Brescia' : 'Modalità: Traccia libera punto-punto');
+        showStatus(state.routingMode === 'trail' ? 'Modalità: Sentieri CAI Brescia' : 'Modalità: Traccia libera (aggancia sentieri/strade bianche entro 50m)');
       });
     });
 
@@ -1392,6 +1392,85 @@
       const x = Math.cos(lat1 * Math.PI / 180) * Math.sin(lat2 * Math.PI / 180) -
                 Math.sin(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.cos((lon2 - lon1) * Math.PI / 180);
       return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+    }
+
+    // Proiezione ortogonale del punto P sul segmento AB in coordinate locali metriche
+    function closestPointOnSegment(pLat, pLng, aLat, aLng, bLat, bLng) {
+      const cosLat = Math.cos(((aLat + bLat) * 0.5) * Math.PI / 180);
+      const ax = aLng * 111.32 * cosLat;
+      const ay = aLat * 111.32;
+      const bx = bLng * 111.32 * cosLat;
+      const by = bLat * 111.32;
+      const px = pLng * 111.32 * cosLat;
+      const py = pLat * 111.32;
+
+      const dx = bx - ax;
+      const dy = by - ay;
+      const lenSq = dx * dx + dy * dy;
+      let t = lenSq > 0 ? ((px - ax) * dx + (py - ay) * dy) / lenSq : 0;
+      t = Math.max(0, Math.min(1, t));
+
+      const projX = ax + t * dx;
+      const projY = ay + t * dy;
+      const distKm = Math.hypot(px - projX, py - projY);
+
+      return {
+        lat: projY / 111.32,
+        lng: projX / (111.32 * cosLat),
+        distKm
+      };
+    }
+
+    // Cerca entro 50 metri (0.050 km) un nodo o segmento di sentiero CAI, strada forestale o strada bianca
+    async function snapToNearbyTrail50m(lat, lng, sharedGraph = null) {
+      const SNAP_RADIUS_KM = 0.05; // 50 metri
+      const graph = sharedGraph || await getTrailGraph(lat, lng, 2500);
+      if (!graph || !graph.nodeArr || graph.nodeArr.length === 0) {
+        return { lat, lng, snapped: false, nodeId: null };
+      }
+
+      let bestDist = SNAP_RADIUS_KM;
+      let bestLat = lat;
+      let bestLng = lng;
+      let bestNodeId = null;
+
+      // 1. Controlla i vertici (nodi) del grafo entro 50m
+      for (const n of graph.nodeArr) {
+        const d = haversineKm(lat, lng, n.lat, n.lng);
+        if (d <= bestDist) {
+          bestDist = d;
+          bestLat = n.lat;
+          bestLng = n.lng;
+          bestNodeId = n.id;
+        }
+      }
+
+      // 2. Controlla anche la proiezione esatta lungo gli archi (sentieri/strade forestali/strade bianche) entro 50m
+      for (const n of graph.nodeArr) {
+        if (Math.abs(n.lat - lat) > 0.0012 || Math.abs(n.lng - lng) > 0.0016) continue;
+        const edges = graph.adj.get(n.id) || [];
+        for (const edge of edges) {
+          if (edge.to <= n.id) continue;
+          const m = graph.nodes.get(edge.to);
+          if (!m) continue;
+          const proj = closestPointOnSegment(lat, lng, n.lat, n.lng, m.lat, m.lng);
+          if (proj.distKm <= bestDist) {
+            bestDist = proj.distKm;
+            bestLat = proj.lat;
+            bestLng = proj.lng;
+            bestNodeId = haversineKm(proj.lat, proj.lng, n.lat, n.lng) <= haversineKm(proj.lat, proj.lng, m.lat, m.lng)
+              ? n.id
+              : m.id;
+          }
+        }
+      }
+
+      return {
+        lat: bestLat,
+        lng: bestLng,
+        snapped: bestNodeId !== null,
+        nodeId: bestNodeId
+      };
     }
 
     function densifySegment(p1, p2, stepKm = 0.08) {
@@ -1555,7 +1634,7 @@
       const bboxStr = `${bb.south.toFixed(5)},${bb.west.toFixed(5)},${bb.north.toFixed(5)},${bb.east.toFixed(5)}`;
 
       // Query Overpass standard ad alta velocità (out geom evita errori 400 e restituisce subito le coordinate)
-      const query = `[out:json][timeout:18];way(${bboxStr})["highway"~"^(path|footway|track|bridleway|steps|via_ferrata|unclassified)$"]["access"!="private"];out geom qt;`;
+      const query = `[out:json][timeout:18];way(${bboxStr})["highway"~"^(path|footway|track|bridleway|steps|via_ferrata|unclassified|service)$"]["access"!="private"];out geom qt;`;
 
       const data = await fetchOverpassFastRace(query);
       const nodes = new Map();
@@ -1742,14 +1821,38 @@
 
     async function fetchSegmentRoute(wpA, wpB, targetElev = null, tolElev = 200, sharedGraph = null) {
       const directDist = haversineKm(wpA.lat, wpA.lng, wpB.lat, wpB.lng);
-      if (state.routingMode === 'free' || directDist < 0.05) {
-        return densifySegment([wpA.lat, wpA.lng], [wpB.lat, wpB.lng]);
-      }
-
       const midLat = (wpA.lat + wpB.lat) / 2;
       const midLng = (wpA.lng + wpB.lng) / 2;
-      const searchR = Math.max(4000, Math.min(9000, directDist * 1000 * 1.8));
+      const searchR = Math.max(3500, Math.min(9000, directDist * 1000 * 1.8));
       const graph = sharedGraph || await getTrailGraph(midLat, midLng, searchR);
+
+      // Modalità Traccia Libera: aggancia entro 50m sentiero, strada forestale o strada bianca se presenti
+      if (state.routingMode === 'free') {
+        const snapA = await snapToNearbyTrail50m(wpA.lat, wpA.lng, graph);
+        const snapB = await snapToNearbyTrail50m(wpB.lat, wpB.lng, graph);
+
+        // Aggiorna visivamente le coordinate del waypoint se è stato agganciato entro 50m
+        if (snapA.snapped) { wpA.lat = snapA.lat; wpA.lng = snapA.lng; }
+        if (snapB.snapped) { wpB.lat = snapB.lat; wpB.lng = snapB.lng; }
+
+        // Se entrambi i punti sono entro 50m dalla rete sentieri/strade forestali, segui il tracciato reale!
+        if (snapA.snapped && snapB.snapped && graph && graph.nodeArr.length > 0 && snapA.nodeId && snapB.nodeId) {
+          const connected = getConnectedComponentIds(graph, snapA.nodeId);
+          if (connected.has(snapB.nodeId)) {
+            const path = shortestTrailPath(graph, snapA.nodeId, snapB.nodeId, targetElev, tolElev);
+            if (path && path.length >= 2) {
+              return [[snapA.lat, snapA.lng], ...path.slice(1, -1), [snapB.lat, snapB.lng]];
+            }
+          }
+        }
+
+        // Altrimenti collega i punti (comunque agganciati al sentiero entro 50m se presente) in linea diretta
+        return densifySegment([snapA.lat, snapA.lng], [snapB.lat, snapB.lng]);
+      }
+
+      if (directDist < 0.05) {
+        return densifySegment([wpA.lat, wpA.lng], [wpB.lat, wpB.lng]);
+      }
 
       if (graph && graph.nodeArr.length > 0) {
         const nA = findNearestGraphNode(graph, wpA.lat, wpA.lng, 1.0);
@@ -2081,9 +2184,7 @@
         showStatus('Scaricamento sentieri CAI area bresciana...', 0);
       }
 
-      const sharedGraph = state.routingMode === 'trail'
-        ? await getTrailGraph(centerLat, centerLng, spanKm * 1000)
-        : null;
+      const sharedGraph = await getTrailGraph(centerLat, centerLng, spanKm * 1000);
 
       let combined = [];
       for (let i = 0; i < state.waypoints.length - 1; i++) {
@@ -2227,17 +2328,32 @@
       rebuildRoute();
     };
 
-    map.on('click', (e) => {
+    map.on('click', async (e) => {
       if (state.trimMode) {
         handleTrimClick(e.latlng.lat, e.latlng.lng);
         return;
       }
       state.targetElevation = null;
       state.peakCenter = null;
+
+      let clickLat = e.latlng.lat;
+      let clickLng = e.latlng.lng;
+      let wpName = '';
+
+      if (state.routingMode === 'free') {
+        const snap = await snapToNearbyTrail50m(clickLat, clickLng);
+        if (snap.snapped) {
+          clickLat = snap.lat;
+          clickLng = snap.lng;
+          wpName = 'Agganciato a sentiero (<50m)';
+          showStatus('🧲 Punto agganciato a sentiero/strada forestale entro 50m', 2000);
+        }
+      }
+
       state.waypoints.push({
-        lat: e.latlng.lat,
-        lng: e.latlng.lng,
-        name: ''
+        lat: clickLat,
+        lng: clickLng,
+        name: wpName
       });
       rebuildRoute();
     });
