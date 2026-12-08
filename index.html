@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0f172a" />
-  <title>TrailPlanner Pro v21 — Pianificazione Allenamenti Trail Running</title>
+  <title>TrailPlanner Pro v22 — Pianificazione Allenamenti Trail Running</title>
 
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -652,7 +652,7 @@
   <header>
     <div class="brand">
       <div class="brand-icon">⛰️</div>
-      <div>TrailPlanner <span style="color:#4ade80;">Pro</span> <span style="font-size:0.72rem; color:#94a3b8; font-weight:600;">v21</span></div>
+      <div>TrailPlanner <span style="color:#4ade80;">Pro</span> <span style="font-size:0.72rem; color:#94a3b8; font-weight:600;">v22</span></div>
       <span class="badge" id="netStatusBadge">Provincia di Brescia • Turbo</span>
     </div>
     <div class="header-actions">
@@ -2545,16 +2545,40 @@
 
     function syncCompactLocalStorage(fullList) {
       try {
-        const compactList = fullList.map(item => ({
-          id: item.id,
-          createdAt: item.createdAt || Date.now(),
-          title: item.title,
-          meta: item.meta,
-          date: item.date,
-          targetElevation: item.targetElevation ?? null,
-          peak: item.peak || null,
-          points: item.points
-        }));
+        const compactList = fullList.map(item => {
+          // Conserva anche un profilo altimetrico leggero (max 90 punti) e statistiche salvate
+          let compactPrecomputed = null;
+          if (item.precomputed && Array.isArray(item.precomputed.combined) && item.precomputed.combined.length > 1) {
+            const c = item.precomputed.combined;
+            const e = item.precomputed.elevations || [];
+            const d = item.precomputed.cum || [];
+            const step = Math.max(1, Math.floor(c.length / 90));
+            const subC = [], subE = [], subD = [];
+            for (let i = 0; i < c.length; i += step) {
+              subC.push(c[i]);
+              subE.push(e[i] ?? 0);
+              subD.push(d[i] ?? 0);
+            }
+            if (subC[subC.length - 1] !== c[c.length - 1]) {
+              subC.push(c[c.length - 1]);
+              subE.push(e[e.length - 1] ?? 0);
+              subD.push(d[d.length - 1] ?? 0);
+            }
+            compactPrecomputed = { combined: subC, elevations: subE, cum: subD, dist: item.precomputed.dist };
+          }
+          return {
+            id: item.id,
+            createdAt: item.createdAt || Date.now(),
+            title: item.title,
+            meta: item.meta,
+            date: item.date,
+            savedStats: item.savedStats || null,
+            targetElevation: item.targetElevation ?? null,
+            peak: item.peak || null,
+            points: item.points,
+            precomputed: compactPrecomputed
+          };
+        });
         localStorage.setItem(STORAGE_KEY, JSON.stringify(compactList));
       } catch (e) {}
     }
@@ -2565,7 +2589,13 @@
 
       const mergedMap = new Map();
       for (const item of lsList) mergedMap.set(item.id, item);
-      for (const item of idbList) mergedMap.set(item.id, item);
+      for (const item of idbList) {
+        const existing = mergedMap.get(item.id);
+        // Preferisce sempre la versione completa di IndexedDB se presente
+        if (!existing || (item.precomputed && item.precomputed.elevations && item.precomputed.elevations.some(v => v > 0))) {
+          mergedMap.set(item.id, item);
+        }
+      }
 
       for (const item of lsList) {
         if (!idbList.some(x => x.id === item.id)) {
@@ -2595,6 +2625,7 @@
         title: customName,
         meta: `${state.stats.dist.toFixed(2)} km • D+ ${state.stats.gain}m • Quota ${state.stats.min ?? '--'}–${state.stats.max ?? '--'}m`,
         date: new Date().toLocaleDateString('it-IT'),
+        savedStats: JSON.parse(JSON.stringify(state.stats)),
         targetElevation: state.targetElevation,
         peak: state.peakCenter,
         points: JSON.parse(JSON.stringify(state.waypoints)),
@@ -2703,16 +2734,30 @@
           state.targetElevation = item.targetElevation ?? null;
           state.peakCenter = item.peak || null;
           state.waypoints = JSON.parse(JSON.stringify(item.points));
-          if (item.precomputed && item.precomputed.combined && item.precomputed.combined.length > 1) {
-            await rebuildRoute(item.precomputed);
+
+          if (item.precomputed && Array.isArray(item.precomputed.combined) && item.precomputed.combined.length > 1) {
+            const pre = JSON.parse(JSON.stringify(item.precomputed));
+            const hasValidElevs = Array.isArray(pre.elevations) &&
+              pre.elevations.length === pre.combined.length &&
+              pre.elevations.some(v => typeof v === 'number' && v > 0);
+
+            if (!hasValidElevs) {
+              showStatus('Recupero quote altimetriche del tracciato...', 0);
+              pre.elevations = await getElevationsFast(pre.combined);
+              // Aggiorna l'itinerario in IndexedDB così le quote restano salvate definitivamente
+              item.precomputed = pre;
+              await idbPutSavedRoute(item).catch(() => {});
+            }
+            await rebuildRoute(pre);
           } else {
             await rebuildRoute();
           }
+
           if (state.routeCoords.length > 1) {
             map.fitBounds(routePolyline.getBounds(), { padding: [40, 40] });
           }
           document.querySelector('[data-tab="tab-plan"]').click();
-          showStatus(`Caricato: ${item.title}`);
+          showStatus(`Caricato: ${item.title} • D+ ${state.stats.gain}m`);
         });
         container.appendChild(div);
       });
