@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0f172a" />
-  <title>TrailPlanner Pro v20 — Pianificazione Allenamenti Trail Running</title>
+  <title>TrailPlanner Pro v21 — Pianificazione Allenamenti Trail Running</title>
 
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -652,7 +652,7 @@
   <header>
     <div class="brand">
       <div class="brand-icon">⛰️</div>
-      <div>TrailPlanner <span style="color:#4ade80;">Pro</span> <span style="font-size:0.72rem; color:#94a3b8; font-weight:600;">v20</span></div>
+      <div>TrailPlanner <span style="color:#4ade80;">Pro</span> <span style="font-size:0.72rem; color:#94a3b8; font-weight:600;">v21</span></div>
       <span class="badge" id="netStatusBadge">Provincia di Brescia • Turbo</span>
     </div>
     <div class="header-actions">
@@ -909,6 +909,11 @@
             <span>I Miei Itinerari Salvati</span>
             <span id="customSavedCount" style="color:var(--primary);">0 salvati</span>
           </div>
+          <div style="display:flex; gap:6px; margin-bottom:8px;">
+            <button class="btn btn-secondary btn-sm" style="flex:1;" id="btnExportRoutesJson" title="Salva copia di backup su file">📤 Backup JSON</button>
+            <button class="btn btn-secondary btn-sm" style="flex:1;" id="btnImportRoutesJson" title="Ripristina da file backup">📥 Ripristina</button>
+            <input type="file" id="importRoutesFileInput" accept=".json,application/json" style="display:none;" />
+          </div>
           <div id="customPresetsContainer"></div>
         </div>
 
@@ -960,7 +965,11 @@
   <script>
     const STORAGE_KEY = 'trailplanner_saved_routes_v1';
     const IDB_NAME = 'TrailPlannerBresciaDB_v19';
-    const IDB_VERSION = 1;
+    const IDB_VERSION = 2;
+
+    if (navigator.storage && navigator.storage.persist) {
+      navigator.storage.persist().catch(() => {});
+    }
 
     // Bounding Box esclusivo Provincia di Brescia (Lago d'Iseo, Val Camonica, Val Trompia, Val Sabbia, Garda BS)
     const BS_BBOX = {
@@ -989,9 +998,44 @@
           const db = e.target.result;
           if (!db.objectStoreNames.contains('tiles')) db.createObjectStore('tiles');
           if (!db.objectStoreNames.contains('zones')) db.createObjectStore('zones', { keyPath: 'id' });
+          if (!db.objectStoreNames.contains('saved_routes')) db.createObjectStore('saved_routes', { keyPath: 'id' });
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbPutSavedRoute(routeObj) {
+      const db = await openOfflineDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('saved_routes', 'readwrite');
+        tx.objectStore('saved_routes').put(routeObj);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function idbGetAllSavedRoutes() {
+      try {
+        const db = await openOfflineDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction('saved_routes', 'readonly');
+          const req = tx.objectStore('saved_routes').getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        });
+      } catch (e) {
+        return [];
+      }
+    }
+
+    async function idbDeleteSavedRoute(id) {
+      const db = await openOfflineDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('saved_routes', 'readwrite');
+        tx.objectStore('saved_routes').delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
       });
     }
 
@@ -2489,8 +2533,8 @@
       rebuildRoute();
     });
 
-    // --- GESTIONE SALVATAGGIO ITINERARI ---
-    function loadSavedRoutes() {
+    // --- GESTIONE SALVATAGGIO ITINERARI (INDEXEDDB PERSISTENTE + BACKUP COMPACT IN LOCALSTORAGE) ---
+    function loadLocalStorageFallback() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         return raw ? JSON.parse(raw) : [];
@@ -2499,12 +2543,42 @@
       }
     }
 
-    function persistSavedRoutes(list) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-      renderSavedRoutes();
+    function syncCompactLocalStorage(fullList) {
+      try {
+        const compactList = fullList.map(item => ({
+          id: item.id,
+          createdAt: item.createdAt || Date.now(),
+          title: item.title,
+          meta: item.meta,
+          date: item.date,
+          targetElevation: item.targetElevation ?? null,
+          peak: item.peak || null,
+          points: item.points
+        }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(compactList));
+      } catch (e) {}
     }
 
-    document.getElementById('btnSaveRoute').addEventListener('click', () => {
+    async function loadAllSavedRoutesMerged() {
+      const idbList = await idbGetAllSavedRoutes();
+      const lsList = loadLocalStorageFallback();
+
+      const mergedMap = new Map();
+      for (const item of lsList) mergedMap.set(item.id, item);
+      for (const item of idbList) mergedMap.set(item.id, item);
+
+      for (const item of lsList) {
+        if (!idbList.some(x => x.id === item.id)) {
+          await idbPutSavedRoute(item).catch(() => {});
+        }
+      }
+
+      const merged = Array.from(mergedMap.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      syncCompactLocalStorage(merged);
+      return merged;
+    }
+
+    document.getElementById('btnSaveRoute').addEventListener('click', async () => {
       if (state.routeCoords.length < 2 || state.waypoints.length < 2) {
         showStatus('Crea prima un percorso da salvare!');
         return;
@@ -2514,9 +2588,10 @@
       const customName = nameInput.value.trim() ||
         `Percorso ${state.stats.dist.toFixed(1)} km (D+ ${state.stats.gain}m)`;
 
-      const savedList = loadSavedRoutes();
+      const now = Date.now();
       const newEntry = {
-        id: 'route_' + Date.now(),
+        id: 'route_' + now,
+        createdAt: now,
         title: customName,
         meta: `${state.stats.dist.toFixed(2)} km • D+ ${state.stats.gain}m • Quota ${state.stats.min ?? '--'}–${state.stats.max ?? '--'}m`,
         date: new Date().toLocaleDateString('it-IT'),
@@ -2532,22 +2607,76 @@
         }
       };
 
-      savedList.unshift(newEntry);
-      persistSavedRoutes(savedList);
+      try {
+        await idbPutSavedRoute(newEntry);
+      } catch (e) {}
+
+      const currentLs = loadLocalStorageFallback();
+      currentLs.unshift(newEntry);
+      syncCompactLocalStorage(currentLs);
+
+      await renderSavedRoutes();
       nameInput.value = '';
-      showStatus(`Itinerario "${customName}" salvato nella sezione 4. Itinerari!`);
+      showStatus(`Itinerario "${customName}" salvato in memoria permanente!`);
     });
 
-    window.deleteSavedRoute = function(e, id) {
+    window.deleteSavedRoute = async function(e, id) {
       e.stopPropagation();
-      const updated = loadSavedRoutes().filter(item => item.id !== id);
-      persistSavedRoutes(updated);
+      try { await idbDeleteSavedRoute(id); } catch (err) {}
+      const updatedLs = loadLocalStorageFallback().filter(item => item.id !== id);
+      syncCompactLocalStorage(updatedLs);
+      await renderSavedRoutes();
       showStatus('Itinerario eliminato');
     };
 
-    function renderSavedRoutes() {
+    document.getElementById('btnExportRoutesJson').addEventListener('click', async () => {
+      const list = await loadAllSavedRoutesMerged();
+      if (list.length === 0) {
+        showStatus('Nessun itinerario salvato da esportare');
+        return;
+      }
+      const blob = new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `trailplanner_itinerari_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showStatus(`Esportati ${list.length} itinerari in JSON!`);
+    });
+
+    document.getElementById('btnImportRoutesJson').addEventListener('click', () => {
+      document.getElementById('importRoutesFileInput').click();
+    });
+
+    document.getElementById('importRoutesFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const imported = JSON.parse(text);
+        if (!Array.isArray(imported)) throw new Error('Formato non valido');
+        let count = 0;
+        for (const item of imported) {
+          if (item && item.id && Array.isArray(item.points)) {
+            await idbPutSavedRoute(item);
+            count++;
+          }
+        }
+        await renderSavedRoutes();
+        showStatus(`Importati ${count} itinerari con successo!`);
+      } catch (err) {
+        showStatus('File JSON non valido');
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    async function renderSavedRoutes() {
       const container = document.getElementById('customPresetsContainer');
-      const savedList = loadSavedRoutes();
+      const savedList = await loadAllSavedRoutesMerged();
       document.getElementById('savedBadgeCount').textContent = savedList.length;
       document.getElementById('customSavedCount').textContent = `${savedList.length} salvati`;
 
@@ -3272,6 +3401,7 @@ ${trkpts}
 
     // Inizializzazione dati locali + pre-caricamento comprensorio Pisogne / Monte Guglielmo / Val Trompia all'avvio
     (async () => {
+      await renderSavedRoutes();
       await refreshOfflineZonesUI();
       const GUGLIELMO_CENTER = [45.7925, 10.1450];
       if (navigator.onLine && !findMatchingOfflineGraph(GUGLIELMO_CENTER[0], GUGLIELMO_CENTER[1])) {
