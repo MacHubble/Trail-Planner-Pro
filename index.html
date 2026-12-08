@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0f172a" />
-  <title>TrailPlanner Pro v19 — Pianificazione Allenamenti Trail Running</title>
+  <title>TrailPlanner Pro v20 — Pianificazione Allenamenti Trail Running</title>
 
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -652,7 +652,7 @@
   <header>
     <div class="brand">
       <div class="brand-icon">⛰️</div>
-      <div>TrailPlanner <span style="color:#4ade80;">Pro</span> <span style="font-size:0.72rem; color:#94a3b8; font-weight:600;">v19</span></div>
+      <div>TrailPlanner <span style="color:#4ade80;">Pro</span> <span style="font-size:0.72rem; color:#94a3b8; font-weight:600;">v20</span></div>
       <span class="badge" id="netStatusBadge">Provincia di Brescia • Turbo</span>
     </div>
     <div class="header-actions">
@@ -1911,9 +1911,42 @@
       return densifySegment([wpA.lat, wpA.lng], [wpB.lat, wpB.lng]);
     }
 
+    async function fetchElevationChunk(chunk) {
+      // 1. Tentativo primario: Open-Meteo Elevation API (max 40 punti con 4 decimali per URL corto e veloce)
+      try {
+        const lats = chunk.map(c => Number(c[0]).toFixed(4)).join(',');
+        const lngs = chunk.map(c => Number(c[1]).toFixed(4)).join(',');
+        const res = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lats}&longitude=${lngs}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && Array.isArray(data.elevation) && data.elevation.length === chunk.length) {
+            return data.elevation.map(v => Number(v) || 0);
+          }
+        }
+      } catch (e) {}
+
+      // 2. Fallback secondario: Open-Elevation API
+      try {
+        const locations = chunk.map(c => ({ latitude: Number(c[0].toFixed(5)), longitude: Number(c[1].toFixed(5)) }));
+        const res2 = await fetch('https://api.open-elevation.com/api/v1/lookup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ locations })
+        });
+        if (res2.ok) {
+          const data2 = await res2.json();
+          if (data2 && Array.isArray(data2.results) && data2.results.length === chunk.length) {
+            return data2.results.map(r => Number(r.elevation) || 0);
+          }
+        }
+      } catch (e2) {}
+
+      return null;
+    }
+
     async function fetchElevations(coords) {
       if (coords.length === 0) return [];
-      const maxSamples = 80;
+      const maxSamples = 90;
       let sampled = coords;
       let step = 1;
       if (coords.length > maxSamples) {
@@ -1924,62 +1957,76 @@
         }
       }
 
-      try {
-        const lats = sampled.map(c => c[0].toFixed(5)).join(',');
-        const lngs = sampled.map(c => c[1].toFixed(5)).join(',');
-        const res = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lats}&longitude=${lngs}`);
-        const data = await res.json();
-        if (data && Array.isArray(data.elevation)) {
-          if (sampled.length === coords.length) return data.elevation;
-          const fullElev = new Array(coords.length);
-          for (let i = 0; i < coords.length; i++) {
-            const pos = i / step;
-            const idx0 = Math.floor(pos);
-            const idx1 = Math.min(sampled.length - 1, idx0 + 1);
-            const frac = pos - idx0;
-            fullElev[i] = data.elevation[idx0] * (1 - frac) + data.elevation[idx1] * frac;
-          }
-          return fullElev;
-        }
-      } catch (err) {}
-      return null;
+      // Spezza in blocchi da 40 punti per evitare limiti di lunghezza URL
+      const chunkSize = 40;
+      const sampledElevs = [];
+      for (let i = 0; i < sampled.length; i += chunkSize) {
+        const chunk = sampled.slice(i, i + chunkSize);
+        const resChunk = await fetchElevationChunk(chunk);
+        if (!resChunk) return null;
+        sampledElevs.push(...resChunk);
+      }
+
+      if (sampledElevs.length !== sampled.length) return null;
+      if (sampled.length === coords.length) return sampledElevs;
+
+      const fullElev = new Array(coords.length);
+      for (let i = 0; i < coords.length; i++) {
+        const pos = i / step;
+        const idx0 = Math.floor(pos);
+        const idx1 = Math.min(sampled.length - 1, idx0 + 1);
+        const frac = pos - idx0;
+        fullElev[i] = sampledElevs[idx0] * (1 - frac) + sampledElevs[idx1] * frac;
+      }
+      return fullElev;
     }
 
-    // Usa subito le quote già presenti nel grafo locale se disponibili, senza attendere la rete
+    // Usa le quote da API online e le memorizza nei nodi locali; usa la cache solo offline
     async function getElevationsFast(coords) {
       if (coords.length === 0) return [];
 
+      if (navigator.onLine) {
+        const onlineElevs = await fetchElevations(coords);
+        if (onlineElevs && onlineElevs.length === coords.length && onlineElevs.some(v => v !== 0)) {
+          // Arricchisce i nodi in memoria con le quote reali appena scaricate
+          if (offlineZonesMemory.length > 0) {
+            for (let i = 0; i < coords.length; i += 4) {
+              const pt = coords[i];
+              const elVal = onlineElevs[i];
+              for (const z of offlineZonesMemory) {
+                if (!z.graph || !z.graph.nodeArr) continue;
+                for (const n of z.graph.nodeArr) {
+                  if (Math.abs(n.lat - pt[0]) < 0.0004 && Math.abs(n.lng - pt[1]) < 0.0005) {
+                    n.elev = elVal;
+                  }
+                }
+              }
+            }
+          }
+          return onlineElevs;
+        }
+      }
+
+      // Fallback offline dai nodi già dotati di quote valide (> 0)
       const cachedElevNodes = [];
       for (const z of offlineZonesMemory) {
         if (z.graph && z.graph.nodeArr) {
           for (const n of z.graph.nodeArr) {
-            if (n.elev !== null && n.elev !== undefined) cachedElevNodes.push(n);
+            if (typeof n.elev === 'number' && n.elev > 0) cachedElevNodes.push(n);
           }
         }
       }
 
-      if (cachedElevNodes.length > 50) {
-        // Verifica se i punti ricadono dentro l'area già dotata di quote locali (< 400m)
-        const testPt = coords[Math.floor(coords.length / 2)];
-        const hasLocalElev = cachedElevNodes.some(n => Math.abs(n.lat - testPt[0]) + Math.abs(n.lng - testPt[1]) < 0.005);
-        if (hasLocalElev) {
-          return coords.map(c => {
-            let bestElev = 0;
-            let minD = Infinity;
-            for (const n of cachedElevNodes) {
-              const d = Math.abs(c[0] - n.lat) + Math.abs(c[1] - n.lng);
-              if (d < minD) { minD = d; bestElev = n.elev; }
-            }
-            return bestElev;
-          });
-        }
-      }
-
-      if (navigator.onLine) {
-        const onlineElevs = await fetchElevations(coords);
-        if (onlineElevs && onlineElevs.length === coords.length) {
-          return onlineElevs;
-        }
+      if (cachedElevNodes.length > 10) {
+        return coords.map(c => {
+          let bestElev = 0;
+          let minD = Infinity;
+          for (const n of cachedElevNodes) {
+            const d = Math.abs(c[0] - n.lat) + Math.abs(c[1] - n.lng);
+            if (d < minD) { minD = d; bestElev = n.elev; }
+          }
+          return bestElev;
+        });
       }
 
       return coords.map(() => 0);
@@ -2254,19 +2301,22 @@
       let gain = 0, loss = 0;
       let minE = Infinity, maxE = -Infinity;
 
-      let lastRef = state.elevations[0];
-      state.elevations.forEach((e) => {
-        if (e < minE) minE = e;
-        if (e > maxE) maxE = e;
-        const diff = e - lastRef;
-        if (diff > 1.8) {
-          gain += diff;
-          lastRef = e;
-        } else if (diff < -1.8) {
-          loss += Math.abs(diff);
-          lastRef = e;
-        }
-      });
+      const validElevs = state.elevations.filter(e => typeof e === 'number' && !isNaN(e) && e > 0);
+      if (validElevs.length >= 2) {
+        let lastRef = validElevs[0];
+        validElevs.forEach((e) => {
+          if (e < minE) minE = e;
+          if (e > maxE) maxE = e;
+          const diff = e - lastRef;
+          if (diff > 2.2) {
+            gain += diff;
+            lastRef = e;
+          } else if (diff < -2.2) {
+            loss += Math.abs(diff);
+            lastRef = e;
+          }
+        });
+      }
 
       state.stats = {
         dist,
