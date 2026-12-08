@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0f172a" />
-  <title>TrailPlanner Pro v22 — Pianificazione Allenamenti Trail Running</title>
+  <title>TrailPlanner Pro v23 — Pianificazione Allenamenti Trail Running</title>
 
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -652,12 +652,13 @@
   <header>
     <div class="brand">
       <div class="brand-icon">⛰️</div>
-      <div>TrailPlanner <span style="color:#4ade80;">Pro</span> <span style="font-size:0.72rem; color:#94a3b8; font-weight:600;">v22</span></div>
+      <div>TrailPlanner <span style="color:#4ade80;">Pro</span> <span style="font-size:0.72rem; color:#94a3b8; font-weight:600;">v23</span></div>
       <span class="badge" id="netStatusBadge">Provincia di Brescia • Turbo</span>
     </div>
     <div class="header-actions">
       <button class="btn btn-dark btn-sm" id="btnLocate" title="Centra sulla mia posizione GPS">📍 GPS</button>
-      <button class="btn btn-primary btn-sm" id="btnExportGpx">⬇️ GPX</button>
+      <button class="btn btn-primary btn-sm" id="btnShareWhatsapp" style="background:#25D366; color:#0f172a; font-weight:700;" title="Condividi traccia GPX e riepilogo su WhatsApp">📲 Condividi</button>
+      <button class="btn btn-secondary btn-sm" id="btnExportGpx" title="Scarica file GPX">⬇️ GPX</button>
     </div>
   </header>
 
@@ -2727,7 +2728,11 @@
             <div class="preset-title"><span class="preset-tag">SALVATO</span>${item.title}</div>
             <div class="preset-meta">${item.meta} • ${item.date || ''}</div>
           </div>
-          <button class="btn btn-danger-soft btn-sm" style="padding:4px 8px;" title="Elimina" onclick="deleteSavedRoute(event, '${item.id}')">🗑️</button>
+          <div style="display:flex; gap:4px; flex-shrink:0;">
+            <button class="btn btn-sm" style="padding:4px 8px; background:#25D366; color:#0f172a; font-weight:700;" title="Invia su WhatsApp" onclick="shareSavedRouteWhatsapp(event, '${item.id}')">📲</button>
+            <button class="btn btn-secondary btn-sm" style="padding:4px 8px;" title="Scarica GPX" onclick="exportSavedRouteGpx(event, '${item.id}')">GPX</button>
+            <button class="btn btn-danger-soft btn-sm" style="padding:4px 8px;" title="Elimina" onclick="deleteSavedRoute(event, '${item.id}')">🗑️</button>
+          </div>
         `;
         div.addEventListener('click', async () => {
           exitTrimMode();
@@ -3343,42 +3348,150 @@
       hoverMarker.remove();
     });
 
-    document.getElementById('btnExportGpx').addEventListener('click', () => {
-      if (state.routeCoords.length < 2) {
-        showStatus('Crea prima un percorso da esportare!');
-        return;
-      }
-
-      const trkpts = state.routeCoords.map((c, i) => {
-        const ele = state.elevations[i] !== undefined ? `<ele>${state.elevations[i].toFixed(1)}</ele>` : '';
-        return `      <trkpt lat="${c[0].toFixed(6)}" lon="${c[1].toFixed(6)}">${ele}</trkpt>`;
+    function buildGpxString(coords, elevations, title, distKm, gainM) {
+      const trkpts = coords.map((c, i) => {
+        const ele = (elevations && elevations[i] !== undefined && elevations[i] > 0)
+          ? `<ele>${Number(elevations[i]).toFixed(1)}</ele>`
+          : '';
+        return `      <trkpt lat="${Number(c[0]).toFixed(6)}" lon="${Number(c[1]).toFixed(6)}">${ele}</trkpt>`;
       }).join('\n');
 
-      const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="TrailPlanner Brescia" xmlns="http://www.topografix.com/GPX/1/1">
+      const safeTitle = (title || `Allenamento Trail ${distKm.toFixed(1)}km D+${gainM}m`).replace(/[<>&]/g, '');
+      return `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="TrailPlanner Pro" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata>
-    <name>Allenamento Trail ${state.stats.dist.toFixed(1)}km D+${state.stats.gain}m</name>
-    <desc>Generato con TrailPlanner Brescia</desc>
+    <name>${safeTitle}</name>
+    <desc>Generato con TrailPlanner Pro (${distKm.toFixed(2)} km • D+ ${gainM}m)</desc>
   </metadata>
   <trk>
-    <name>Traccia Trail Running</name>
+    <name>${safeTitle}</name>
     <trkseg>
 ${trkpts}
     </trkseg>
   </trk>
 </gpx>`;
+    }
 
-      const blob = new Blob([gpx], { type: 'application/gpx+xml' });
+    function downloadGpxFile(gpxContent, filename) {
+      const blob = new Blob([gpxContent], { type: 'application/gpx+xml' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `trail_${state.stats.dist.toFixed(1)}km_D+${state.stats.gain}m.gpx`;
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function shareRouteViaWhatsapp(coords, elevations, title, statsObj) {
+      if (!coords || coords.length < 2) {
+        showStatus('Crea o carica prima un percorso da condividere!');
+        return;
+      }
+
+      const distKm = statsObj.dist || 0;
+      const gainM = statsObj.gain || 0;
+      const lossM = statsObj.loss || 0;
+      const minM = statsObj.min !== null && statsObj.min !== undefined ? `${statsObj.min}m` : '--';
+      const maxM = statsObj.max !== null && statsObj.max !== undefined ? `${statsObj.max}m` : '--';
+      const routeTitle = title || `Percorso Trail ${distKm.toFixed(1)} km`;
+
+      const startPt = coords[0];
+      const mapsLink = `https://maps.google.com/?q=${Number(startPt[0]).toFixed(5)},${Number(startPt[1]).toFixed(5)}`;
+
+      const summaryText =
+        `⛰️ *${routeTitle}*\n` +
+        `📏 Distanza: *${distKm.toFixed(2)} km*\n` +
+        `📈 Dislivello: *+${gainM} m* / -${lossM} m\n` +
+        `🏔️ Quota: ${minM} – ${maxM}\n` +
+        `📍 Partenza: ${mapsLink}`;
+
+      const gpxContent = buildGpxString(coords, elevations, routeTitle, distKm, gainM);
+      const safeFileBase = routeTitle.toLowerCase().replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'traccia_trail';
+      const fileName = `${safeFileBase}_${distKm.toFixed(1)}km.gpx`;
+
+      // 1. Condivisione nativa iOS/iPadOS/Android (permette di scegliere direttamente WhatsApp allegando il file .GPX!)
+      try {
+        const gpxFile = new File([gpxContent], fileName, { type: 'application/gpx+xml' });
+        if (navigator.canShare && navigator.canShare({ files: [gpxFile] })) {
+          await navigator.share({
+            title: routeTitle,
+            text: summaryText,
+            files: [gpxFile]
+          });
+          showStatus('Traccia GPX condivisa!');
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+
+      // 2. Fallback su desktop o browser senza file-share: scarica il .GPX e apre WhatsApp con il riepilogo pronto
+      downloadGpxFile(gpxContent, fileName);
+      const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(summaryText + '\n\n(Allega il file ' + fileName + ' appena scaricato)')}`;
+      window.open(waUrl, '_blank', 'noopener');
+      showStatus('File GPX scaricato e WhatsApp aperto!', 4000);
+    }
+
+    document.getElementById('btnShareWhatsapp').addEventListener('click', async () => {
+      const customTitle = document.getElementById('saveRouteName').value.trim() ||
+        `Percorso Trail ${state.stats.dist.toFixed(1)} km`;
+      await shareRouteViaWhatsapp(state.routeCoords, state.elevations, customTitle, state.stats);
+    });
+
+    document.getElementById('btnExportGpx').addEventListener('click', () => {
+      if (state.routeCoords.length < 2) {
+        showStatus('Crea prima un percorso da esportare!');
+        return;
+      }
+      const customTitle = document.getElementById('saveRouteName').value.trim() ||
+        `Allenamento Trail ${state.stats.dist.toFixed(1)}km D+${state.stats.gain}m`;
+      const gpx = buildGpxString(state.routeCoords, state.elevations, customTitle, state.stats.dist, state.stats.gain);
+      downloadGpxFile(gpx, `trail_${state.stats.dist.toFixed(1)}km_D+${state.stats.gain}m.gpx`);
       showStatus('File GPX scaricato!');
     });
+
+    window.shareSavedRouteWhatsapp = async function(e, id) {
+      e.stopPropagation();
+      const list = await loadAllSavedRoutesMerged();
+      const item = list.find(x => x.id === id);
+      if (!item) return;
+
+      let coords = item.precomputed?.combined || [];
+      let elevs = item.precomputed?.elevations || [];
+      let statsObj = item.savedStats || { dist: item.precomputed?.dist || 0, gain: 0, loss: 0, min: null, max: null };
+
+      if (coords.length < 2) {
+        showStatus('Carica prima il tracciato per calcolare la traccia completa');
+        return;
+      }
+
+      if (!elevs.some(v => typeof v === 'number' && v > 0)) {
+        showStatus('Preparazione quote e file GPX...', 0);
+        elevs = await getElevationsFast(coords);
+      }
+
+      await shareRouteViaWhatsapp(coords, elevs, item.title, statsObj);
+    };
+
+    window.exportSavedRouteGpx = async function(e, id) {
+      e.stopPropagation();
+      const list = await loadAllSavedRoutesMerged();
+      const item = list.find(x => x.id === id);
+      if (!item || !item.precomputed?.combined || item.precomputed.combined.length < 2) {
+        showStatus('Carica prima il tracciato sulla mappa per esportarlo');
+        return;
+      }
+      const coords = item.precomputed.combined;
+      const elevs = item.precomputed.elevations || [];
+      const dist = item.precomputed.dist || 0;
+      const gain = item.savedStats?.gain || 0;
+      const gpx = buildGpxString(coords, elevs, item.title, dist, gain);
+      const safeFileBase = item.title.toLowerCase().replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'itinerario';
+      downloadGpxFile(gpx, `${safeFileBase}_${dist.toFixed(1)}km.gpx`);
+      showStatus(`GPX "${item.title}" scaricato!`);
+    };
 
     // --- ITINERARI PREIMPOSTATI PROVINCIA DI BRESCIA ---
     const presets = [
