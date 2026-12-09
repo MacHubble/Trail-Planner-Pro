@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0f172a" />
-  <title>TrailPlanner Pro v23 — Pianificazione Allenamenti Trail Running</title>
+  <title>TrailPlanner Pro v24 — Pianificazione Allenamenti Trail Running</title>
 
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -476,25 +476,57 @@
     #map {
       flex: 1;
       width: 100%;
+      height: 100%;
       min-height: 250px;
       z-index: 1;
     }
 
-    .map-floating-bar {
+    .map-layers-wrapper {
       position: absolute;
       top: 12px;
       right: 12px;
       z-index: 800;
       display: flex;
       flex-direction: column;
+      align-items: flex-end;
       gap: 6px;
+    }
+
+    .map-layers-toggle {
       background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(6px);
-      padding: 8px;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .map-layers-toggle:hover {
+      background: #f8fafc;
+      border-color: var(--primary);
+    }
+
+    .map-floating-bar {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(6px);
+      padding: 10px;
       border-radius: 10px;
       border: 1px solid var(--border);
       box-shadow: var(--shadow);
       font-size: 0.78rem;
+    }
+    .map-floating-bar.open {
+      display: flex;
     }
 
     .layer-option {
@@ -634,15 +666,13 @@
         cursor: pointer;
         flex-shrink: 0;
       }
-      .elevation-panel {
-        height: 120px;
-        margin-bottom: 44px;
-      }
-      .map-floating-bar {
+      .map-layers-wrapper {
         top: 10px;
         right: 10px;
-        padding: 6px;
-        font-size: 0.72rem;
+      }
+      .map-floating-bar {
+        padding: 8px;
+        font-size: 0.74rem;
       }
     }
   </style>
@@ -652,8 +682,7 @@
   <header>
     <div class="brand">
       <div class="brand-icon">⛰️</div>
-      <div>TrailPlanner <span style="color:#4ade80;">Pro</span> <span style="font-size:0.72rem; color:#94a3b8; font-weight:600;">v23</span></div>
-      <span class="badge" id="netStatusBadge">Provincia di Brescia • Turbo</span>
+      <div>TrailPlanner <span style="color:#4ade80;">Pro</span> <span style="font-size:0.72rem; color:#94a3b8; font-weight:600;">v24</span></div>
     </div>
     <div class="header-actions">
       <button class="btn btn-dark btn-sm" id="btnLocate" title="Centra sulla mia posizione GPS">📍 GPS</button>
@@ -929,34 +958,29 @@
     <main class="map-area">
       <div class="status-pill" id="statusPill">Pronto</div>
 
-      <div class="map-floating-bar">
-        <strong style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase;">Cartografia</strong>
-        <label class="layer-option">
-          <input type="radio" name="baseLayer" value="osm" checked /> OpenStreetMap (Cache Offline)
-        </label>
-        <label class="layer-option">
-          <input type="radio" name="baseLayer" value="topo" /> OpenTopoMap (Curve)
-        </label>
-        <label class="layer-option">
-          <input type="radio" name="baseLayer" value="sat" /> Satellitare Esri
-        </label>
-        <hr style="border:none; border-top:1px solid var(--border); margin:2px 0;" />
-        <label class="layer-option">
-          <input type="checkbox" id="toggleTrails" checked /> 🥾 Sentieri CAI (Cache Offline)
-        </label>
+      <div class="map-layers-wrapper" id="mapLayersWrapper">
+        <button type="button" class="map-layers-toggle" id="btnToggleLayersPanel">🗺️ Cartografia</button>
+        <div class="map-floating-bar" id="mapLayersPanel">
+          <strong style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase;">Cartografia</strong>
+          <label class="layer-option">
+            <input type="radio" name="baseLayer" value="osm" checked /> OpenStreetMap (Cache Offline)
+          </label>
+          <label class="layer-option">
+            <input type="radio" name="baseLayer" value="topo" /> OpenTopoMap (Curve)
+          </label>
+          <label class="layer-option">
+            <input type="radio" name="baseLayer" value="sat" /> Satellitare Esri
+          </label>
+          <hr style="border:none; border-top:1px solid var(--border); margin:2px 0;" />
+          <label class="layer-option">
+            <input type="checkbox" id="toggleTrails" checked /> 🥾 Sentieri CAI (Cache Offline)
+          </label>
+        </div>
       </div>
 
       <div id="map"></div>
 
-      <section class="elevation-panel">
-        <div class="elevation-header">
-          <span>📈 PROFILO ALTIMETRICO</span>
-          <span id="hoverElevInfo" style="color:var(--primary); font-weight:600;">Tocca la mappa per tracciare</span>
-        </div>
-        <div class="canvas-wrapper">
-          <canvas id="elevationCanvas"></canvas>
-        </div>
-      </section>
+
     </main>
   </div>
 
@@ -1126,17 +1150,17 @@
 
     function updateNetworkBadge() {
       const badge = document.getElementById('netStatusBadge');
+      if (!badge) return;
       if (navigator.onLine) {
-        badge.textContent = 'Provincia di Brescia • Turbo';
+        badge.textContent = 'Online';
         badge.classList.remove('offline');
       } else {
-        badge.textContent = '⚠️ OFFLINE • Cache Brescia';
+        badge.textContent = '⚠️ OFFLINE';
         badge.classList.add('offline');
       }
     }
     window.addEventListener('online', updateNetworkBadge);
     window.addEventListener('offline', updateNetworkBadge);
-    updateNetworkBadge();
 
     const state = {
       waypoints: [],
@@ -1236,6 +1260,23 @@
       document.getElementById('periploFields').style.display = isPeriplo ? 'block' : 'none';
       document.getElementById('contourExtraRow').style.display = isPeriplo ? 'none' : 'grid';
       document.getElementById('periploExtraRow').style.display = isPeriplo ? 'block' : 'none';
+    });
+
+    const btnToggleLayersPanel = document.getElementById('btnToggleLayersPanel');
+    const mapLayersPanel = document.getElementById('mapLayersPanel');
+    const mapLayersWrapper = document.getElementById('mapLayersWrapper');
+
+    btnToggleLayersPanel.addEventListener('click', (e) => {
+      e.stopPropagation();
+      mapLayersPanel.classList.toggle('open');
+    });
+
+    mapLayersWrapper.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+
+    document.addEventListener('click', () => {
+      mapLayersPanel.classList.remove('open');
     });
 
     document.querySelectorAll('input[name="baseLayer"]').forEach(radio => {
@@ -3201,152 +3242,7 @@
       );
     });
 
-    const canvas = document.getElementById('elevationCanvas');
-    const ctx = canvas.getContext('2d');
-
-    function drawElevationChart(hoverIndex = -1) {
-      const rect = canvas.parentElement.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0) return;
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-      ctx.scale(dpr, dpr);
-
-      const w = rect.width;
-      const h = rect.height;
-      ctx.clearRect(0, 0, w, h);
-
-      if (state.elevations.length < 2) {
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '12px Inter, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('Traccia almeno 2 punti sulla mappa per il profilo altimetrico', w / 2, h / 2);
-        return;
-      }
-
-      const pad = { top: 12, right: 14, bottom: 20, left: 42 };
-      const plotW = w - pad.left - pad.right;
-      const plotH = h - pad.top - pad.bottom;
-
-      const allVals = state.targetElevation !== null
-        ? [...state.elevations, state.targetElevation]
-        : state.elevations;
-      const minE = Math.min(...allVals);
-      const maxE = Math.max(...allVals);
-      const rangeE = Math.max(20, maxE - minE);
-      const totalD = state.cumDistances[state.cumDistances.length - 1] || 1;
-
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 1;
-      ctx.fillStyle = '#64748b';
-      ctx.font = '10px Inter, sans-serif';
-      ctx.textAlign = 'right';
-
-      for (let i = 0; i <= 2; i++) {
-        const y = pad.top + (plotH * i / 2);
-        const elevVal = Math.round(maxE - (rangeE * i / 2));
-        ctx.beginPath();
-        ctx.moveTo(pad.left, y);
-        ctx.lineTo(w - pad.right, y);
-        ctx.stroke();
-        ctx.fillText(`${elevVal}m`, pad.left - 5, y + 3);
-      }
-
-      if (state.targetElevation !== null) {
-        const ty = pad.top + plotH - ((state.targetElevation - minE) / rangeE) * plotH;
-        ctx.save();
-        ctx.strokeStyle = '#0d9488';
-        ctx.setLineDash([4, 4]);
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(pad.left, ty);
-        ctx.lineTo(w - pad.right, ty);
-        ctx.stroke();
-        ctx.fillStyle = '#0f766e';
-        ctx.textAlign = 'left';
-        ctx.fillText(`Target ${state.targetElevation}m`, pad.left + 4, Math.max(pad.top + 9, ty - 3));
-        ctx.restore();
-      }
-
-      const grad = ctx.createLinearGradient(0, pad.top, 0, h - pad.bottom);
-      grad.addColorStop(0, 'rgba(22, 163, 74, 0.35)');
-      grad.addColorStop(1, 'rgba(22, 163, 74, 0.03)');
-
-      ctx.beginPath();
-      state.elevations.forEach((elev, i) => {
-        const x = pad.left + (state.cumDistances[i] / totalD) * plotW;
-        const y = pad.top + plotH - ((elev - minE) / rangeE) * plotH;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-
-      ctx.strokeStyle = '#16a34a';
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
-
-      ctx.lineTo(pad.left + plotW, pad.top + plotH);
-      ctx.lineTo(pad.left, pad.top + plotH);
-      ctx.closePath();
-      ctx.fillStyle = grad;
-      ctx.fill();
-
-      ctx.fillStyle = '#64748b';
-      ctx.textAlign = 'center';
-      for (let i = 0; i <= 4; i++) {
-        const dVal = (totalD * i / 4).toFixed(1);
-        const x = pad.left + (plotW * i / 4);
-        ctx.fillText(`${dVal} km`, x, h - 5);
-      }
-
-      if (hoverIndex >= 0 && hoverIndex < state.elevations.length) {
-        const hx = pad.left + (state.cumDistances[hoverIndex] / totalD) * plotW;
-        const hy = pad.top + plotH - ((state.elevations[hoverIndex] - minE) / rangeE) * plotH;
-
-        ctx.strokeStyle = '#0d9488';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(hx, pad.top);
-        ctx.lineTo(hx, pad.top + plotH);
-        ctx.stroke();
-
-        ctx.fillStyle = '#0d9488';
-        ctx.beginPath();
-        ctx.arc(hx, hy, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    function handleChartPointer(clientX) {
-      if (state.elevations.length < 2) return;
-      const rect = canvas.getBoundingClientRect();
-      const padLeft = 42, padRight = 14;
-      const plotW = rect.width - padLeft - padRight;
-      const ratio = Math.max(0, Math.min(1, (clientX - rect.left - padLeft) / plotW));
-      const targetDist = ratio * state.stats.dist;
-
-      let closestIdx = 0;
-      let minDiff = Infinity;
-      for (let i = 0; i < state.cumDistances.length; i++) {
-        const diff = Math.abs(state.cumDistances[i] - targetDist);
-        if (diff < minDiff) { minDiff = diff; closestIdx = i; }
-      }
-
-      drawElevationChart(closestIdx);
-      const coord = state.routeCoords[closestIdx];
-      hoverMarker.setLatLng(coord).addTo(map);
-      document.getElementById('hoverElevInfo').textContent =
-        `Km ${state.cumDistances[closestIdx].toFixed(2)} • Quota ${Math.round(state.elevations[closestIdx])} m`;
-    }
-
-    canvas.addEventListener('mousemove', (e) => handleChartPointer(e.clientX));
-    canvas.addEventListener('touchmove', (e) => {
-      if (e.touches.length > 0) handleChartPointer(e.touches[0].clientX);
-    }, { passive: true });
-
-    canvas.addEventListener('mouseleave', () => {
-      drawElevationChart(-1);
-      hoverMarker.remove();
-    });
+    function drawElevationChart() {}
 
     function buildGpxString(coords, elevations, title, distKm, gainM) {
       const trkpts = coords.map((c, i) => {
