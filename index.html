@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0f172a" />
-  <title>TrailPlanner Pro v24 — Pianificazione Allenamenti Trail Running</title>
+  <title>TrailPlanner Pro v25 — Pianificazione Allenamenti Trail Running</title>
 
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -682,7 +682,7 @@
   <header>
     <div class="brand">
       <div class="brand-icon">⛰️</div>
-      <div>TrailPlanner <span style="color:#4ade80;">Pro</span> <span style="font-size:0.72rem; color:#94a3b8; font-weight:600;">v24</span></div>
+      <div>TrailPlanner <span style="color:#4ade80;">Pro</span> <span style="font-size:0.72rem; color:#94a3b8; font-weight:600;">v25</span></div>
     </div>
     <div class="header-actions">
       <button class="btn btn-dark btn-sm" id="btnLocate" title="Centra sulla mia posizione GPS">📍 GPS</button>
@@ -989,7 +989,7 @@
 
   <script>
     const STORAGE_KEY = 'trailplanner_saved_routes_v1';
-    const IDB_NAME = 'TrailPlannerBresciaDB_v19';
+    const IDB_NAME = 'TrailPlannerBresciaDB_v25';
     const IDB_VERSION = 2;
 
     if (navigator.storage && navigator.storage.persist) {
@@ -1507,52 +1507,54 @@
       };
     }
 
-    // Cerca entro 35 metri (0.035 km) il sentiero CAI o strada forestale PIÙ VICINO al tocco
-    // Dà priorità ai sentieri CAI (isTrail) rispetto alle strade forestali parallele
-    async function snapToNearbyTrail100m(lat, lng, sharedGraph = null) {
-      const SNAP_RADIUS_KM = 0.035; // 35 metri: aggancia solo il sentiero/strada effettivamente toccato
-      const graph = sharedGraph || await getTrailGraph(lat, lng, 3500);
+    // Aggancio magnetico ad alta precisione su ogni micro-segmento reale dei sentieri CAI
+    // maxRadiusKm: 0.085 km (85m) in modalità Sentieri CAI, 0.045 km (45m) in Traccia Libera
+    async function snapToNearbyTrail(lat, lng, sharedGraph = null, maxRadiusKm = 0.085) {
+      const graph = sharedGraph || await getTrailGraph(lat, lng, 4000);
       if (!graph || !graph.nodeArr || graph.nodeArr.length === 0) {
-        return { lat, lng, snapped: false, nodeId: null };
+        return { lat, lng, snapped: false, nodeId: null, distKm: Infinity };
       }
 
-      let bestScore = SNAP_RADIUS_KM;
+      let bestScore = Infinity;
+      let bestDistKm = Infinity;
       let bestLat = lat;
       let bestLng = lng;
       let bestNodeId = null;
       let bestEdge = null;
 
-      // 1. Controlla la proiezione ortogonale esatta su tutti i segmenti reali entro 35m
+      // 1. Proiezione ortogonale su tutti gli archi REALI (esclusi ponti virtuali)
       for (const n of graph.nodeArr) {
-        if (Math.abs(n.lat - lat) > 0.0010 || Math.abs(n.lng - lng) > 0.0014) continue;
+        if (Math.abs(n.lat - lat) > 0.0018 || Math.abs(n.lng - lng) > 0.0024) continue;
         const edges = graph.adj.get(n.id) || [];
         for (const edge of edges) {
-          if (String(edge.to) <= String(n.id)) continue;
+          if (edge.isBridge) continue;
           const m = graph.nodes.get(edge.to);
           if (!m) continue;
-          if (haversineKm(n.lat, n.lng, m.lat, m.lng) > 0.12) continue;
           const proj = closestPointOnSegment(lat, lng, n.lat, n.lng, m.lat, m.lng);
-          if (proj.distKm <= SNAP_RADIUS_KM) {
-            // Bonus di 12m per i sentieri CAI rispetto alle strade forestali/carrarecce
-            const effectiveScore = edge.isTrail ? Math.max(0, proj.distKm - 0.012) : proj.distKm;
-            if (effectiveScore < bestScore) {
-              bestScore = effectiveScore;
+          if (proj.distKm <= maxRadiusKm) {
+            // Priorità netta ai sentieri CAI (isTrail) rispetto alle strade forestali
+            const score = edge.isTrail ? proj.distKm * 0.72 : proj.distKm;
+            if (score < bestScore) {
+              bestScore = score;
+              bestDistKm = proj.distKm;
               bestLat = proj.lat;
               bestLng = proj.lng;
-              bestEdge = { n, m };
+              bestEdge = { n, m, isTrail: edge.isTrail };
               bestNodeId = null;
             }
           }
         }
       }
 
-      // 2. Controlla i vertici (nodi) del grafo entro 35m
+      // 2. Controlla anche i vertici reali del grafo
       for (const n of graph.nodeArr) {
+        if (String(n.id).startsWith('v_')) continue;
         const d = haversineKm(lat, lng, n.lat, n.lng);
-        if (d <= SNAP_RADIUS_KM) {
-          const effectiveScore = n.isTrail ? Math.max(0, d - 0.012) : d;
-          if (effectiveScore < bestScore) {
-            bestScore = effectiveScore;
+        if (d <= maxRadiusKm) {
+          const score = n.isTrail ? d * 0.72 : d;
+          if (score < bestScore) {
+            bestScore = score;
+            bestDistKm = d;
             bestLat = n.lat;
             bestLng = n.lng;
             bestNodeId = n.id;
@@ -1561,27 +1563,29 @@
         }
       }
 
-      // Se l'aggancio è caduto lungo un segmento (tra n e m), crea un nodo virtuale esatto sul sentiero
+      // Innesta un nodo virtuale esatto lungo il segmento [n, m] nel punto proiettato
       if (bestEdge) {
-        const { n, m } = bestEdge;
+        const { n, m, isTrail } = bestEdge;
         const dToN = haversineKm(bestLat, bestLng, n.lat, n.lng);
         const dToM = haversineKm(bestLat, bestLng, m.lat, m.lng);
-        if (dToN < 0.005) {
+        if (dToN < 0.003) {
           bestNodeId = n.id;
-        } else if (dToM < 0.005) {
+        } else if (dToM < 0.003) {
           bestNodeId = m.id;
         } else {
           const virtId = `v_${bestLat.toFixed(6)}_${bestLng.toFixed(6)}`;
           if (!graph.nodes.has(virtId)) {
-            const virtNode = { id: virtId, lat: bestLat, lng: bestLng, elev: n.elev ?? m.elev ?? null };
+            const virtNode = { id: virtId, lat: bestLat, lng: bestLng, elev: n.elev ?? m.elev ?? null, isTrail };
             graph.nodes.set(virtId, virtNode);
             graph.nodeArr.push(virtNode);
+            const wN = isTrail ? dToN : dToN * 1.4;
+            const wM = isTrail ? dToM : dToM * 1.4;
             graph.adj.set(virtId, [
-              { to: n.id, dist: dToN },
-              { to: m.id, dist: dToM }
+              { to: n.id, dist: wN, isTrail, isBridge: false },
+              { to: m.id, dist: wM, isTrail, isBridge: false }
             ]);
-            graph.adj.get(n.id).push({ to: virtId, dist: dToN });
-            graph.adj.get(m.id).push({ to: virtId, dist: dToM });
+            graph.adj.get(n.id).push({ to: virtId, dist: wN, isTrail, isBridge: false });
+            graph.adj.get(m.id).push({ to: virtId, dist: wM, isTrail, isBridge: false });
           }
           bestNodeId = virtId;
         }
@@ -1591,7 +1595,8 @@
         lat: bestLat,
         lng: bestLng,
         snapped: bestNodeId !== null,
-        nodeId: bestNodeId
+        nodeId: bestNodeId,
+        distKm: bestDistKm
       };
     }
 
@@ -1612,7 +1617,7 @@
     let offlineZonesMemory = [];
 
     function stitchGraphGaps(nodes, adj, nodeArr) {
-      const cellSize = 0.0020;
+      const cellSize = 0.0015;
       const grid = new Map();
 
       for (const n of nodeArr) {
@@ -1637,12 +1642,12 @@
               if (other.id <= n.id || existingNeighbors.has(other.id)) continue;
               const d = haversineKm(n.lat, n.lng, other.lat, other.lng);
               const degOther = (adj.get(other.id) || []).length;
-              // Collega incroci vicinissimi (< 35m) oppure estremi liberi (grado 1) fino a 160m senza tagliare tornanti
-              const maxAllowed = (degN === 1 || degOther === 1) ? 0.16 : 0.035;
+              // Collega solo incroci reali (< 22m) oppure estremi liberi (grado 1) fino a 90m con penalità 4x per non tagliare mai i tornanti!
+              const maxAllowed = (degN === 1 || degOther === 1) ? 0.09 : 0.022;
               if (d > 0 && d <= maxAllowed) {
-                const bridgePenalty = d <= 0.035 ? d : d * 2.5;
-                adj.get(n.id).push({ to: other.id, dist: bridgePenalty });
-                adj.get(other.id).push({ to: n.id, dist: bridgePenalty });
+                const bridgePenalty = d <= 0.022 ? d : d * 4.0;
+                adj.get(n.id).push({ to: other.id, dist: bridgePenalty, isBridge: true });
+                adj.get(other.id).push({ to: n.id, dist: bridgePenalty, isBridge: true });
                 existingNeighbors.add(other.id);
               }
             }
@@ -1945,19 +1950,17 @@
       const directDist = haversineKm(wpA.lat, wpA.lng, wpB.lat, wpB.lng);
       const midLat = (wpA.lat + wpB.lat) / 2;
       const midLng = (wpA.lng + wpB.lng) / 2;
-      const searchR = Math.max(3500, Math.min(9000, directDist * 1000 * 1.8));
+      const searchR = Math.max(4000, Math.min(9500, directDist * 1000 * 1.8));
       const graph = sharedGraph || await getTrailGraph(midLat, midLng, searchR);
 
-      // Modalità Traccia Libera: aggancia entro 35m sentiero, strada forestale o strada bianca se presenti
+      // Modalità Traccia Libera: aggancia entro 45m sentiero, strada forestale o strada bianca se presenti
       if (state.routingMode === 'free') {
-        const snapA = await snapToNearbyTrail100m(wpA.lat, wpA.lng, graph);
-        const snapB = await snapToNearbyTrail100m(wpB.lat, wpB.lng, graph);
+        const snapA = await snapToNearbyTrail(wpA.lat, wpA.lng, graph, 0.045);
+        const snapB = await snapToNearbyTrail(wpB.lat, wpB.lng, graph, 0.045);
 
-        // Aggiorna visivamente le coordinate del waypoint se è stato agganciato entro 35m
         if (snapA.snapped) { wpA.lat = snapA.lat; wpA.lng = snapA.lng; }
         if (snapB.snapped) { wpB.lat = snapB.lat; wpB.lng = snapB.lng; }
 
-        // Se entrambi i punti sono entro 35m dalla rete sentieri/strade forestali, segui il tracciato reale!
         if (snapA.snapped && snapB.snapped && graph && graph.nodeArr.length > 0 && snapA.nodeId && snapB.nodeId) {
           const connected = getConnectedComponentIds(graph, snapA.nodeId);
           if (connected.has(snapB.nodeId)) {
@@ -1968,17 +1971,17 @@
           }
         }
 
-        // Altrimenti collega i punti (comunque agganciati al sentiero entro 35m se presente) in linea diretta
         return densifySegment([snapA.lat, snapA.lng], [snapB.lat, snapB.lng]);
       }
 
-      if (directDist < 0.05) {
-        return densifySegment([wpA.lat, wpA.lng], [wpB.lat, wpB.lng]);
-      }
-
+      // Modalità Sentieri CAI: aggancio esatto sul segmento proiettato entro 90m e routing lungo tutti i vertici reali del sentiero
       if (graph && graph.nodeArr.length > 0) {
-        const snapA = await snapToNearbyTrail100m(wpA.lat, wpA.lng, graph);
-        const snapB = await snapToNearbyTrail100m(wpB.lat, wpB.lng, graph);
+        const snapA = await snapToNearbyTrail(wpA.lat, wpA.lng, graph, 0.09);
+        const snapB = await snapToNearbyTrail(wpB.lat, wpB.lng, graph, 0.09);
+
+        if (snapA.snapped) { wpA.lat = snapA.lat; wpA.lng = snapA.lng; }
+        if (snapB.snapped) { wpB.lat = snapB.lat; wpB.lng = snapB.lng; }
+
         const startId = snapA.snapped ? snapA.nodeId : findNearestGraphNode(graph, wpA.lat, wpA.lng, 1.0)?.id;
         if (startId) {
           const connected = getConnectedComponentIds(graph, startId);
@@ -2369,6 +2372,8 @@
       state.routeCoords = combined;
       routePolyline.setLatLngs(combined);
       routePolyline.bringToFront();
+      renderMarkers();
+      renderWaypointList();
 
       const cum = [0];
       for (let i = 1; i < combined.length; i++) {
@@ -2516,12 +2521,13 @@
       let clickLng = e.latlng.lng;
       let wpName = '';
 
-      const snap = await snapToNearbyTrail100m(clickLat, clickLng);
+      const snapR = state.routingMode === 'free' ? 0.045 : 0.09;
+      const snap = await snapToNearbyTrail(clickLat, clickLng, null, snapR);
       if (snap.snapped) {
         clickLat = snap.lat;
         clickLng = snap.lng;
-        wpName = 'Agganciato a sentiero (<35m)';
-        showStatus('🧲 Punto agganciato al sentiero/strada entro 35m', 1800);
+        wpName = 'Agganciato a sentiero CAI';
+        showStatus('🧲 Punto agganciato al sentiero CAI', 1600);
       }
 
       state.waypoints.push({
