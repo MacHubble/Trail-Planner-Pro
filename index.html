@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0f172a" />
-  <title>TrailPlanner Pro v25 — Pianificazione Allenamenti Trail Running</title>
+  <title>TrailPlanner Pro v26 — Pianificazione Allenamenti Trail Running</title>
 
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -682,7 +682,7 @@
   <header>
     <div class="brand">
       <div class="brand-icon">⛰️</div>
-      <div>TrailPlanner <span style="color:#4ade80;">Pro</span> <span style="font-size:0.72rem; color:#94a3b8; font-weight:600;">v25</span></div>
+      <div>TrailPlanner <span style="color:#4ade80;">Pro</span> <span style="font-size:0.72rem; color:#94a3b8; font-weight:600;">v26</span></div>
     </div>
     <div class="header-actions">
       <button class="btn btn-dark btn-sm" id="btnLocate" title="Centra sulla mia posizione GPS">📍 GPS</button>
@@ -989,7 +989,7 @@
 
   <script>
     const STORAGE_KEY = 'trailplanner_saved_routes_v1';
-    const IDB_NAME = 'TrailPlannerBresciaDB_v25';
+    const IDB_NAME = 'TrailPlannerBresciaDB_v26';
     const IDB_VERSION = 2;
 
     if (navigator.storage && navigator.storage.persist) {
@@ -1617,7 +1617,7 @@
     let offlineZonesMemory = [];
 
     function stitchGraphGaps(nodes, adj, nodeArr) {
-      const cellSize = 0.0015;
+      const cellSize = 0.0012;
       const grid = new Map();
 
       for (const n of nodeArr) {
@@ -1640,12 +1640,22 @@
             if (!bucket) continue;
             for (const other of bucket) {
               if (other.id <= n.id || existingNeighbors.has(other.id)) continue;
+
+              // Non collegare MAI due nodi che appartengono già allo stesso sentiero (impedisce di tagliare i tornanti!)
+              if (n.wayIds && other.wayIds) {
+                let shareWay = false;
+                for (const wId of n.wayIds) {
+                  if (other.wayIds.has(wId)) { shareWay = true; break; }
+                }
+                if (shareWay) continue;
+              }
+
               const d = haversineKm(n.lat, n.lng, other.lat, other.lng);
               const degOther = (adj.get(other.id) || []).length;
-              // Collega solo incroci reali (< 22m) oppure estremi liberi (grado 1) fino a 90m con penalità 4x per non tagliare mai i tornanti!
-              const maxAllowed = (degN === 1 || degOther === 1) ? 0.09 : 0.022;
+              // Collega incroci tra sentieri diversi entro 30m, oppure estremi interrotti (grado 1) entro 55m
+              const maxAllowed = (degN === 1 || degOther === 1) ? 0.055 : 0.030;
               if (d > 0 && d <= maxAllowed) {
-                const bridgePenalty = d <= 0.022 ? d : d * 4.0;
+                const bridgePenalty = d <= 0.025 ? d * 1.2 : d * 3.0;
                 adj.get(n.id).push({ to: other.id, dist: bridgePenalty, isBridge: true });
                 adj.get(other.id).push({ to: n.id, dist: bridgePenalty, isBridge: true });
                 existingNeighbors.add(other.id);
@@ -1677,7 +1687,7 @@
       const nodes = new Map();
       const adj = new Map();
       for (const n of serialized.nodes) {
-        nodes.set(n.id, { id: n.id, lat: n.lat, lng: n.lng, elev: n.elev ?? null });
+        nodes.set(n.id, { id: n.id, lat: n.lat, lng: n.lng, elev: n.elev ?? null, isTrail: n.isTrail ?? true, wayIds: new Set() });
         adj.set(n.id, []);
       }
       for (const [fromId, edges] of serialized.adj) {
@@ -1690,7 +1700,7 @@
 
     function serializeGraphForStorage(graph) {
       return {
-        nodes: graph.nodeArr.map(n => ({ id: n.id, lat: n.lat, lng: n.lng, elev: n.elev })),
+        nodes: graph.nodeArr.map(n => ({ id: n.id, lat: n.lat, lng: n.lng, elev: n.elev, isTrail: n.isTrail })),
         adj: Array.from(graph.adj.entries())
       };
     }
@@ -1764,47 +1774,67 @@
       const bb = clampToBresciaBBox(centerLat, centerLng, radiusKm);
       const bboxStr = `${bb.south.toFixed(5)},${bb.west.toFixed(5)},${bb.north.toFixed(5)},${bb.east.toFixed(5)}`;
 
-      // Scarica sentieri CAI/escursionistici e carrarecce/forestali con tag completi (out body geom) per distinguere sentieri da strade
-      const query = `[out:json][timeout:18];(way(${bboxStr})["highway"~"^(path|footway|track|bridleway|steps|via_ferrata|unclassified|service)$"]["access"!="private"];way(${bboxStr})["sac_scale"];);out body geom qt;`;
+      // Scarica sentieri CAI, relazioni escursionistiche (route=hiking) e strade forestali con geometria esatta
+      const query = `[out:json][timeout:20];
+        (
+          way(${bboxStr})["highway"~"^(path|footway|track|bridleway|steps|via_ferrata|unclassified|service)$"]["access"!="private"];
+          way(${bboxStr})["sac_scale"];
+          relation(${bboxStr})["route"~"^(hiking|foot)$"];
+        );
+        (._;>;);
+        out body qt;`;
 
       const data = await fetchOverpassFastRace(query);
       const nodes = new Map();
       const adj = new Map();
+      const hikingRelationWayIds = new Set();
 
       if (data && Array.isArray(data.elements)) {
+        // 1. Individua tutti i way appartenenti a relazioni ufficiali CAI / hiking
         for (const el of data.elements) {
-          if (el.type === 'way' && Array.isArray(el.nodes) && Array.isArray(el.geometry)) {
+          if (el.type === 'relation' && Array.isArray(el.members)) {
+            for (const m of el.members) {
+              if (m.type === 'way') hikingRelationWayIds.add(m.ref);
+            }
+          }
+        }
+
+        // 2. Carica tutti i nodi con coordinate esatte
+        for (const el of data.elements) {
+          if (el.type === 'node' && el.lat !== undefined && el.lon !== undefined) {
+            nodes.set(el.id, { id: el.id, lat: el.lat, lng: el.lon, elev: null, isTrail: false, wayIds: new Set() });
+            adj.set(el.id, []);
+          }
+        }
+
+        // 3. Costruisce gli archi lungo ogni way preservando ogni singolo vertice OSM
+        for (const el of data.elements) {
+          if (el.type === 'way' && Array.isArray(el.nodes) && el.nodes.length >= 2) {
             const tags = el.tags || {};
             const hw = tags.highway || '';
-            const isTrail = ['path', 'footway', 'bridleway', 'steps', 'via_ferrata'].includes(hw) || Boolean(tags.sac_scale);
+            const isCaiRel = hikingRelationWayIds.has(el.id);
+            const isTrail = isCaiRel || ['path', 'footway', 'bridleway', 'steps', 'via_ferrata'].includes(hw) || Boolean(tags.sac_scale);
 
-            const wayPts = [];
             for (let i = 0; i < el.nodes.length; i++) {
               const nid = el.nodes[i];
-              const pt = el.geometry[i];
-              if (!pt) continue;
-              if (!nodes.has(nid)) {
-                nodes.set(nid, { id: nid, lat: pt.lat, lng: pt.lon, elev: null, isTrail });
-                adj.set(nid, []);
-              } else if (isTrail) {
-                nodes.get(nid).isTrail = true;
+              const nodeObj = nodes.get(nid);
+              if (nodeObj) {
+                if (isTrail) nodeObj.isTrail = true;
+                nodeObj.wayIds.add(el.id);
               }
-              wayPts.push(nid);
             }
 
-            if (wayPts.length < 2) continue;
-
-            for (let i = 0; i < wayPts.length - 1; i++) {
-              const a = wayPts[i];
-              const b = wayPts[i + 1];
+            for (let i = 0; i < el.nodes.length - 1; i++) {
+              const a = el.nodes[i];
+              const b = el.nodes[i + 1];
               const nA = nodes.get(a);
               const nB = nodes.get(b);
               if (nA && nB && a !== b) {
                 const d = haversineKm(nA.lat, nA.lng, nB.lat, nB.lng);
-                // I sentieri CAI (path/footway) hanno costo 1.0x, le strade forestali/carrarecce (track/unclassified) 1.35x così Dijkstra preferisce il sentiero!
-                const costWeight = isTrail ? d : d * 1.35;
-                adj.get(a).push({ to: b, dist: costWeight, isTrail });
-                adj.get(b).push({ to: a, dist: costWeight, isTrail });
+                // Priorità massima ai sentieri CAI (0.85x), poi sentieri generici (1.0x), poi strade forestali/bianche (2.2x)
+                const costWeight = isCaiRel ? d * 0.85 : (isTrail ? d : d * 2.2);
+                adj.get(a).push({ to: b, dist: costWeight, isTrail, isBridge: false });
+                adj.get(b).push({ to: a, dist: costWeight, isTrail, isBridge: false });
               }
             }
           }
